@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#3b2a3a">
 <title>云边小屋</title>
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -307,6 +307,19 @@
   </div>
 </div>
 
+<!-- 钓鱼宝箱精美像素特写弹窗 -->
+<div id="chest-modal" class="modal panel hidden">
+  <div class="modal-title">✨ 钓到了沉船星光宝箱！ <button class="x" data-close>×</button></div>
+  <div class="chest-art-wrap">
+    <img id="chest-img" src="assets/portraits/chest_closeup.png?v=1" alt="沉船星光宝箱">
+    <div class="chest-glow"></div>
+  </div>
+  <div id="chest-loot" class="chest-loot"></div>
+  <div class="chest-foot">
+    <button class="btn big" id="chest-ok">收入背包 ✨</button>
+  </div>
+</div>
+
 <!-- 帮助 -->
 <div id="help" class="modal panel hidden">
   <div class="modal-title">操作说明 <button class="x" data-close>×</button></div>
@@ -322,7 +335,8 @@
     <p>🏠 <b>屋子里</b>：电视看视频（关灯自动切影院模式）、唱片机听歌、照片墙挂照片；靠近灯具按 E 或按 L 开关室内灯赏月光！</p>
     <p>🌊 <b>南边星海 · 东晨曦 · 西晚霞</b>：一直往南走到黄金沙滩！<b>东海岬</b>朝东看旭日晨曦，<b>西海栈桥</b>朝西看橘粉晚霞，<b>正南栈桥</b>看浩瀚星海与银河，还能钓海鱼！观景时按 <kbd>1</kbd>~<kbd>5</kbd> 可切换时刻，按 <kbd>T</kbd> 能并肩聊天气泡。</p>
     <p>💕 <b>双人同游 & 颜文字聊天</b>：点右上角 💕 可打扮 TA 的小人陪你并肩荡秋千、看海；按 <kbd>T</kbd> 打开聊天栏，内置 <code>Ciallo～(∠・ω&lt; )⌒★</code> 等一键颜文字，也支持房号在线双人联机！</p>
-    <p>🐾 <b>7 位小镇居民 &amp; 精美立绘剧情</b>：4 位小动物 + 新来的<b>海风女仆米娅</b>、<b>星夜女巫芙蕾雅</b>、<b>花海巫女绯樱</b>均有完整星露谷作息、对话框像素半身像，以及可随时触发/重温的<b>全身全景羁绊剧情 CG</b>！按 <kbd>Tab</kbd> 可查看全部居民位置与日程。</p>
+    <p>🐾 <b>8 位可爱小镇女孩 &amp; 礼物喜恶与剧情</b>：绒绒、笨笨（熊耳铁匠少女）、绵绵、阿柴（柴犬耳钓鱼少女）、女仆米娅、女巫芙蕾雅、巫女绯樱，以及<b>仅在夜晚 19:30 后现身于东边【月影瞭望塔】的胆小幽灵娘「幽璃」</b>（偶遇 3 次后即可接近交朋友！）。每位居民都有专属喜恶礼物、透明半身像与全身全景 CG！</p>
+    <p>🎁 <b>钓鱼宝箱 &amp; 浪漫新探索</b>：水边钓鱼时浮漂闪起金色宝箱图标即可拉起沉船宝箱（含星光珍珠、人鱼之泪、月影幽灯等珍宝）；南岸海滩每天还会冲上<b>星海漂流瓶</b>，更有<b>海滩星空篝火</b>与<b>林间绘马风铃祈愿架</b>等你发现！</p>
   </div>
 </div>
 
@@ -447,15 +461,15 @@
 
 <script src="js/util.js?v=22"></script>
 <script src="js/config.js?v=22"></script>
-<script src="js/data.js?v=22"></script>
-<script src="js/dialogues.js?v=22"></script>
-<script src="js/schedule.js?v=22"></script>
-<script src="js/art.js?v=22"></script>
-<script src="js/art_extra.js?v=22"></script>
+<script src="js/data.js?v=29"></script>
+<script src="js/dialogues.js?v=29"></script>
+<script src="js/schedule.js?v=29"></script>
+<script src="js/art.js?v=29"></script>
+<script src="js/art_extra.js?v=29"></script>
 <script src="js/art_content.js?v=22"></script>
-<script src="js/art_hd.js?v=22"></script>
+<script src="js/art_hd.js?v=29"></script>
 <script src="js/interior.js?v=22"></script>
-<script src="js/world.js?v=22"></script>
+<script src="js/world.js?v=29"></script>
 <script src="js/interiors_extra.js?v=22"></script>
 <script src="js/ecology.js?v=22"></script>
 <script src="js/scenes.js?v=22"></script>
@@ -463,11 +477,11 @@
 <script src="js/scenes_hd.js?v=22"></script>
 <script src="js/bgm.js?v=22"></script>
 <script src="js/media.js?v=27"></script>
-<script src="js/net.js?v=28"></script>
-<script src="js/portraits.js?v=22"></script>
+<script src="js/net.js?v=29"></script>
+<script src="js/portraits.js?v=29"></script>
 <script src="js/madoka_event.js?v=24"></script>
-<script src="js/ui.js?v=28"></script>
+<script src="js/ui.js?v=29"></script>
 <script src="js/touch.js?v=26"></script>
-<script src="js/game.js?v=28"></script>
+<script src="js/game.js?v=29"></script>
 </body>
 </html>
