@@ -667,6 +667,7 @@ const UI = {
           owned.push(F.id);
           World.refreshInterior(Game.maps.interior, Save.data.ownedFurniture, Save.data.hiddenFurniture);
           SFX.play('upgrade'); Save.write();
+          if (typeof Coop !== 'undefined') Coop.syncRoom();
           UI.updateHUD(); this.renderNPCTabs();
           UI.toast(`🏠 已买下【${F.name}】并摆进小屋啦！回去看看吧~`, 3200);
         };
@@ -697,7 +698,9 @@ const UI = {
         if (hidden) Save.data.hiddenFurniture = Save.data.hiddenFurniture.filter(x => x !== fid);
         else Save.data.hiddenFurniture.push(fid);
         World.refreshInterior(Game.maps.interior, Save.data.ownedFurniture, Save.data.hiddenFurniture);
-        SFX.play('ui'); Save.write(); this.renderNPCTabs();
+        SFX.play('ui'); Save.write();
+        if (typeof Coop !== 'undefined') Coop.syncRoom();
+        this.renderNPCTabs();
       };
       act.appendChild(b); row.appendChild(act); body.appendChild(row);
     }
@@ -893,8 +896,10 @@ const UI = {
     const txt = inp.value.trim();
     if (!txt) return;
     const S = Game.season();
-    Save.data.wishes.push({ text: txt, meta: `第${Game.year()}年 ${S.name}第${Game.seasonDay()}天` });
+    const wish = { text: txt, meta: `第${Game.year()}年 ${S.name}第${Game.seasonDay()}天` };
+    Save.data.wishes.push(wish);
     Save.write();
+    if (typeof Coop !== 'undefined') Coop.syncWish(wish);
     inp.value = '';
     SFX.play('chime');
     for (let k = 0; k < 18; k++) Game.spawn('sparkle', 208 + (Math.random() - 0.5) * 60, 74 + (Math.random() - 0.5) * 40, { color: k % 2 ? '#e0b0ff' : '#9eeeff' });

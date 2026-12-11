@@ -858,8 +858,10 @@ const Game = {
         if (Save.data.greenhouseDay !== Save.data.day) {
           Save.data.greenhouseDay = Save.data.day;
           let cnt = 0;
-          for (const k in Save.data.farm) { Save.data.farm[k].w = true; cnt++; }
+          const ops = [];
+          for (const k in Save.data.farm) { Save.data.farm[k].w = true; ops.push({ k, f: Save.data.farm[k] }); cnt++; }
           Save.write();
+          if (typeof Coop !== 'undefined' && ops.length) Coop.syncFarm(ops, 'water');
           for (let k = 0; k < 16; k++) this.spawn('sparkle', 160 + (Math.random() - 0.5) * 44, 120 + (Math.random() - 0.5) * 24, { color: '#9eeeff' });
           UI.dialog('星露花泉', cnt > 0
             ? `掬起一捧晶莹的温室星露，微风带着清泉水汽飘向户外——\n✨ 已自动帮你把农田里全部 ${cnt} 块耕地都浇透啦！`
@@ -880,6 +882,7 @@ const Game = {
         p.x = (typeof Coop !== 'undefined' && Coop.peers.size > 0) ? 151 : 160;
         p.y = 175; p.dir = 'up'; p.moving = false;
         SFX.play('ui');
+        if (typeof Coop !== 'undefined') Coop.sendStateNow();
         UI.toast('坐在玻璃花房长椅上闻着玫瑰香小憩（移动键起身）', 2400);
         break;
       case 'cafeOrder': {
@@ -900,11 +903,13 @@ const Game = {
       case 'sitCafeL':
         p.sit = 'cafeL'; p.x = 38; p.y = 136; p.dir = 'right'; p.moving = false;
         SFX.play('ui');
+        if (typeof Coop !== 'undefined') Coop.sendStateNow();
         UI.toast('坐在窗边卡座品尝海风下午茶（移动键起身 · 按 T 聊天）', 2600);
         break;
       case 'sitCafeR':
         p.sit = 'cafeR'; p.x = 230; p.y = 136; p.dir = 'right'; p.moving = false;
         SFX.play('ui');
+        if (typeof Coop !== 'undefined') Coop.sendStateNow();
         UI.toast('坐在海景卡座听着海浪聊聊天（移动键起身 · 按 T 聊天）', 2600);
         break;
       case 'openTelescope':
@@ -971,6 +976,7 @@ const Game = {
           this.mode = 'creator';
           await UI.openCreator(false);
           this.applyAppearance();
+          if (typeof Coop !== 'undefined' && Coop.mode === 'online') Coop._sendHello(false);
           this.mode = 'play';
           Save.write();
         } else if (r === 1) {
@@ -982,6 +988,7 @@ const Game = {
         p.sit = 'sofa';
         p.x = (typeof Coop !== 'undefined' && Coop.peers.size > 0) ? 184 : 176;
         p.y = 118; p.dir = 'up'; p.moving = false;
+        if (typeof Coop !== 'undefined') Coop.sendStateNow();
         break;
       case 'bench': this.enterPanorama('lake'); break;
       case 'swing': this.enterPanorama('flower'); break;
@@ -1004,8 +1011,10 @@ const Game = {
         if (Save.data.greenhouseDay !== Save.data.day) {
           Save.data.greenhouseDay = Save.data.day;
           let cnt = 0;
-          for (const k in Save.data.farm) { Save.data.farm[k].w = true; cnt++; }
+          const ops = [];
+          for (const k in Save.data.farm) { Save.data.farm[k].w = true; ops.push({ k, f: Save.data.farm[k] }); cnt++; }
           Save.write();
+          if (typeof Coop !== 'undefined' && ops.length) Coop.syncFarm(ops, 'water');
           for (let k = 0; k < 14; k++) this.spawn('sparkle', 512 + (Math.random() - 0.5) * 64, 578 + (Math.random() - 0.5) * 28, { color: '#9eeeff' });
           UI.dialog('玻璃浪漫花房', cnt > 0
             ? `推开玻璃花房的雕花木门，扑面而来的是温柔湿润的玫瑰与青草香。\n✨ 收集了一壶「温室星露」，已自动帮你把田里全部 ${cnt} 块耕地都浇透啦！`
@@ -1159,12 +1168,14 @@ const Game = {
         rs.fireOn = rs.fireOn === false ? true : false;
         SFX.play('ui');
         UI.toast(rs.fireOn ? '🔥 点燃了壁炉，屋子里暖烘烘的~' : '壁炉暂时熄灭了', 2000);
+        if (typeof Coop !== 'undefined') Coop.syncRoom();
         Save.write();
         break;
       case 'projector':
         rs.projOn = !rs.projOn;
         SFX.play('chime');
         UI.toast(rs.projOn ? '✨ 打开了星空投影灯，整间小屋都落满了星光！' : '关掉了星空投影灯', 2400);
+        if (typeof Coop !== 'undefined') Coop.syncRoom();
         Save.write();
         break;
       case 'aquarium':
@@ -1197,6 +1208,7 @@ const Game = {
     else if (p.sit === 'cafeR') { p.x = 256; p.y = 160; p.dir = 'down'; }
     else if (p.sit === 'greenhouse') { p.x = 160; p.y = 192; p.dir = 'down'; }
     p.sit = null;
+    if (typeof Coop !== 'undefined') Coop.sendStateNow();
   },
   async fadeTo(op, ms = 300) {
     const f = $('fade');
@@ -1215,6 +1227,7 @@ const Game = {
       NPCSched.syncAll(this.maps.outdoor, Save.data.day, Save.data.minutes, this.season().id, Save.data.weather);
     }
     Object.assign(this.player, { x: spawn.x, y: spawn.y, dir: spawn.dir, moving: false, sit: null, fishing: null });
+    if (typeof Coop !== 'undefined') Coop.sendStateNow();
     this.particles = [];
     this.footprints = [];
     this.interactAnim = null;
@@ -1287,6 +1300,7 @@ const Game = {
       Object.assign(p, { x: spot.x, y: spot.y - 6, dir: 'up', sit: kind, moving: false });
     }
     UI.hidePrompt();
+    if (typeof Coop !== 'undefined') Coop.sendStateNow();
     await U.sleep(360);
     await this.fadeTo(1, 460);
     this.mode = 'panorama';
@@ -1325,6 +1339,7 @@ const Game = {
     }
     this.panoHourOverride = null;
     this.mode = 'play';
+    if (typeof Coop !== 'undefined') Coop.sendStateNow();
     this.resize();
     this.snapCamera();
     SFX.updateAmbient();
@@ -1382,6 +1397,11 @@ const Game = {
     const r = U.hash2(d.day, 777);
     d.weather = r < S2.weather[0] ? 'rain' : r < S2.weather[1] ? 'cloud' : 'sun';
     if (d.weather === 'rain') for (const key in d.farm) d.farm[key].w = true;
+    if (typeof Coop !== 'undefined' && Coop.mode === 'online') {
+      const ops = Object.keys(d.farm).map(k => ({ k, f: d.farm[k] }));
+      if (ops.length) Coop.syncFarm(ops);
+      Coop.syncWeather(d.weather);
+    }
     SFX.updateAmbient();
     if (typeof MadokaEvent !== 'undefined') MadokaEvent.onNewDay();
     UI.updateHUD();
@@ -1398,14 +1418,19 @@ const Game = {
     const inSeason = C.seasons && C.seasons.includes(this.season().id);
     const base = C.regrow ? 2 : 1;
     const n = base + (inSeason && Math.random() < 0.5 ? 1 : 0);
-    Save.data.bag[f.c] = (Save.data.bag[f.c] || 0) + n;
+    const cropId = f.c;
+    Save.data.bag[cropId] = (Save.data.bag[cropId] || 0) + n;
     Save.data.stats.harvest += n;
-    UI.toast(`收获了 ${C.name} ×${n}${inSeason ? '（应季丰收！）' : ''}`, 2200, Art.icons[f.c]);
-    this.popItem(tx * TILE + 8, ty * TILE + 4, Art.icons[f.c]);
+    UI.toast(`收获了 ${C.name} ×${n}${inSeason ? '（应季丰收！）' : ''}`, 2200, Art.icons[cropId]);
+    this.popItem(tx * TILE + 8, ty * TILE + 4, Art.icons[cropId]);
     for (let k = 0; k < 8; k++) this.spawn('sparkle', tx * TILE + 8, ty * TILE + 8);
     if (C.regrow) f.g = C.days - C.regrow; else { f.c = null; f.g = 0; }
     this.player.action = 0.2;
     SFX.play('harvest');
+    if (typeof Coop !== 'undefined') {
+      Coop.syncFarm([{ k: tx + ',' + ty, f: { ...f } }], 'sparkle');
+      Coop.syncAction('harvest', 0, tx, ty, 'sparkle', cropId);
+    }
     Save.write();
     return true;
   },
@@ -1455,7 +1480,10 @@ const Game = {
       const icon = Art.icons[drop];
       UI.toast(`获得了 ${ITEMS[drop].name} ×${qty}`, 1900, icon);
       this.popItem(o.x, o.y - 14, icon);
+      if (typeof Coop !== 'undefined') Coop.syncNode(this.map.name, o, tool, true, respawnDays, drop);
       Save.write();
+    } else {
+      if (typeof Coop !== 'undefined') Coop.syncNode(this.map.name, o, tool, false, 0, null);
     }
   },
 
@@ -1472,38 +1500,66 @@ const Game = {
     const farm = Save.data.farm;
 
     if (item === 'hoe') {
-      const tiles = this.toolTiles(tx, ty, this.toolTier('hoe'));
+      const tier = this.toolTier('hoe');
+      const tiles = this.toolTiles(tx, ty, tier);
       let did = false;
+      const ops = [];
       for (const [x, y] of tiles) {
         if (!this.inFarm(x, y)) continue;
         const key = x + ',' + y;
         if (!farm[key]) {
           farm[key] = { w: Save.data.weather === 'rain', c: null, g: 0 };
+          ops.push({ k: key, f: { ...farm[key] } });
           for (let k = 0; k < 4; k++) this.spawn('dust', x * TILE + 8, y * TILE + 12);
           did = true;
         }
       }
       if (did) SFX.play('hoe');
       else if (this.map.name === 'outdoor' && !this.inFarm(tx, ty)) UI.toast('只能在围栏里的田地翻土哦', 1500);
+      if (typeof Coop !== 'undefined') {
+        if (ops.length) Coop.syncFarm(ops, 'dust');
+        Coop.syncAction('hoe', tier, tx, ty, did ? 'dust' : null);
+      }
     } else if (item === 'can') {
-      const tiles = this.toolTiles(tx, ty, this.toolTier('can'));
+      const tier = this.toolTier('can');
+      const tiles = this.toolTiles(tx, ty, tier);
+      const ops = [];
       for (const [x, y] of tiles) {
         for (let k = 0; k < 5; k++) this.spawn('water', x * TILE + 8, y * TILE + 8);
         const key = x + ',' + y;
-        if (farm[key] && this.map.name === 'outdoor') farm[key].w = true;
+        if (farm[key] && this.map.name === 'outdoor') {
+          farm[key].w = true;
+          ops.push({ k: key, f: { ...farm[key] } });
+        }
       }
       SFX.play('water');
+      if (typeof Coop !== 'undefined') {
+        if (ops.length) Coop.syncFarm(ops, 'water');
+        Coop.syncAction('can', tier, tx, ty, 'water');
+      }
     } else if (item === 'axe') {
+      const tier = this.toolTier('axe');
       const node = this.findNodeInFront(['tree', 'stump', 'bush']);
       if (node) this.hitNode(node, 'axe');
       else SFX.play('chop');
+      if (typeof Coop !== 'undefined') Coop.syncAction('axe', tier, tx, ty, null);
     } else if (item === 'pickaxe') {
+      const tier = this.toolTier('pickaxe');
       const node = this.findNodeInFront(['rock', 'ore']);
-      if (node) this.hitNode(node, 'pickaxe');
-      else if (this.map.name === 'outdoor' && farm[tx + ',' + ty] && !farm[tx + ',' + ty].c) {
+      if (node) {
+        this.hitNode(node, 'pickaxe');
+        if (typeof Coop !== 'undefined') Coop.syncAction('pickaxe', tier, tx, ty, null);
+      } else if (this.map.name === 'outdoor' && farm[tx + ',' + ty] && !farm[tx + ',' + ty].c) {
         delete farm[tx + ',' + ty]; SFX.play('hoe');
         for (let k = 0; k < 4; k++) this.spawn('dust', tx * TILE + 8, ty * TILE + 10);
-      } else SFX.play('pick');
+        if (typeof Coop !== 'undefined') {
+          Coop.syncFarm([{ k: tx + ',' + ty, f: null }], 'dust');
+          Coop.syncAction('pickaxe', tier, tx, ty, 'dust');
+        }
+      } else {
+        SFX.play('pick');
+        if (typeof Coop !== 'undefined') Coop.syncAction('pickaxe', tier, tx, ty, null);
+      }
     } else if (item === 'rod') {
       this.castRod();
     } else if (item === 'fertilizer') {
@@ -1519,6 +1575,10 @@ const Game = {
       SFX.play('chime');
       for (let k = 0; k < 10; k++) this.spawn('sparkle', tx * TILE + 8, ty * TILE + 8);
       UI.toast(`撒上星尘肥料，${C.name} 飞快长大了一截！`, 1800);
+      if (typeof Coop !== 'undefined') {
+        Coop.syncFarm([{ k: tx + ',' + ty, f: { ...f } }], 'sparkle');
+        Coop.syncAction('fertilizer', 0, tx, ty, 'sparkle');
+      }
       UI.renderHotbar();
     } else if (item === 'love_latte' || item === 'berry_parfait') {
       const cnt = Save.data.bag[item] || 0;
@@ -1527,19 +1587,25 @@ const Game = {
       SFX.play('chime');
       for (let k = 0; k < 10; k++) this.spawn('heart', this.player.x + (Math.random() - 0.5) * 28, this.player.y - 16 - Math.random() * 14);
       UI.toast(item === 'love_latte' ? '☕ 喝了一口米娅拉花的海盐爱心拿铁，心里暖暖的 ♥' : '🍨 吃了一口草莓女仆圣代，甜度爆表元气满满 ♥', 2400);
+      if (typeof Coop !== 'undefined') Coop.syncAction(item, 0, null, null, 'heart');
       UI.renderHotbar();
     } else if (item === 'star_elixir') {
       const cnt = Save.data.bag.star_elixir || 0;
       if (cnt <= 0) { UI.toast('星辉催熟魔药用完啦，去樱林天文台找芙蕾雅调制吧 ✦', 1800); return; }
       let grown = 0;
+      const ops = [];
       for (const k in farm) {
         const f = farm[k];
-        if (f && f.c && CROPS[f.c] && f.g < CROPS[f.c].days) { f.g = Math.min(CROPS[f.c].days, (f.g || 0) + 1); f.w = true; grown++; }
+        if (f && f.c && CROPS[f.c] && f.g < CROPS[f.c].days) { f.g = Math.min(CROPS[f.c].days, (f.g || 0) + 1); f.w = true; ops.push({ k, f: { ...f } }); grown++; }
       }
       Save.data.bag.star_elixir = cnt - 1;
       SFX.play('upgrade');
       for (let k = 0; k < 16; k++) this.spawn('sparkle', this.player.x + (Math.random() - 0.5) * 44, this.player.y - 10 - Math.random() * 24);
       UI.toast(grown > 0 ? `🔮 芙蕾雅的星辉魔药化作星雨洒遍农田，${grown} 株作物瞬间加速成长！✦` : '🔮 星光四溢！等田里播下种子再用星辉魔药效果更惊艳哦 ✦', 2600);
+      if (typeof Coop !== 'undefined') {
+        if (ops.length) Coop.syncFarm(ops, 'sparkle');
+        Coop.syncAction('star_elixir', 0, null, null, 'sparkle');
+      }
       UI.renderHotbar();
     } else if (item === 'sun_charm' || item === 'rain_charm') {
       const cnt = Save.data.bag[item] || 0;
@@ -1549,6 +1615,10 @@ const Game = {
       SFX.play('chime'); SFX.updateAmbient(); UI.updateHUD();
       for (let k = 0; k < 14; k++) this.spawn('sparkle', this.player.x + (Math.random() - 0.5) * 40, this.player.y - 18 - Math.random() * 18);
       UI.toast(item === 'sun_charm' ? '☀ 念动晴空星符，云层散去，天空瞬间放晴啦！' : (this.season().id === 'winter' ? '❄ 念动微雨星符，漫天晶莹的雪花缓缓飘落下来~' : '🌧 念动微雨星符，温柔的细雨伴着雨声沙沙落了下来~'), 2600);
+      if (typeof Coop !== 'undefined') {
+        Coop.syncWeather(Save.data.weather);
+        Coop.syncAction(item, 0, null, null, 'sparkle');
+      }
       UI.renderHotbar();
     } else if (item === 'omikuji_charm') {
       const cnt = Save.data.bag.omikuji_charm || 0;
@@ -1559,11 +1629,13 @@ const Game = {
       SFX.play('birthday'); UI.updateHUD();
       for (let k = 0; k < 16; k++) this.spawn('heart', this.player.x + (Math.random() - 0.5) * 42, this.player.y - 14 - Math.random() * 24);
       UI.toast(`🌸 摇出【大吉 · 樱缘永结】！漫天樱瓣赐福，意外拾得幸运金币 +${bonus} G ♥`, 2800);
+      if (typeof Coop !== 'undefined') Coop.syncAction(item, 0, null, null, 'heart');
       UI.renderHotbar();
     } else if (item === 'madoka_ribbon') {
       if (typeof MadokaEvent !== 'undefined') MadokaEvent.playSfx('musicbox');
       for (let k = 0; k < 14; k++) this.spawn('sparkle', this.player.x + (Math.random() - 0.5) * 38, this.player.y - 14 - Math.random() * 20, { color: k % 2 ? '#ff98c4' : '#caa6ff' });
       UI.toast('🎀 轻抚「褪色的粉红丝带」……微风里响起遥远的八音盒旋律与少女的誓言。', 3200, Art.icons.madoka_ribbon);
+      if (typeof Coop !== 'undefined') Coop.syncAction(item, 0, null, null, 'sparkle');
     } else if (ITEMS[item] && ITEMS[item].crop) {
       const cnt = Save.data.bag[item] || 0;
       if (cnt <= 0) { UI.toast(`${ITEMS[item].name}用完啦，去集市找绒绒买吧！`, 1800); return; }
@@ -1574,6 +1646,10 @@ const Game = {
       Save.data.bag[item] = cnt - 1;
       for (let k = 0; k < 4; k++) this.spawn('dust', tx * TILE + 8, ty * TILE + 11);
       SFX.play('plant');
+      if (typeof Coop !== 'undefined') {
+        Coop.syncFarm([{ k: tx + ',' + ty, f: { ...f } }], 'dust');
+        Coop.syncAction(item, 0, tx, ty, 'dust');
+      }
       UI.renderHotbar();
     }
     Save.write();
@@ -1593,20 +1669,27 @@ const Game = {
     p.fishing = { phase: 'cast', t: 0, x: pt[0], y: pt[1], bite: wait, window: 1.15 + tier * 0.3 };
     SFX.play('splash');
     for (let k = 0; k < 6; k++) this.spawn('water', pt[0], pt[1]);
+    if (typeof Coop !== 'undefined') Coop.sendStateNow();
   },
   updateFishing(dt) {
     const F = this.player.fishing;
+    const prevPhase = F.phase;
     F.t += dt;
     if (F.phase === 'cast' && F.t > 0.35) { F.phase = 'wait'; F.t = 0; }
     else if (F.phase === 'wait' && F.t > F.bite) { F.phase = 'bite'; F.t = 0; SFX.play('bite'); this.spawn('ring', F.x, F.y); }
     else if (F.phase === 'bite' && F.t > F.window) { this.player.fishing = null; UI.toast('啊，鱼跑掉了…', 1500); }
     if (F.phase === 'wait' && Math.random() < dt * 0.8) this.spawn('ring', F.x, F.y);
     const K = this.keys;
-    if (K['w'] || K['a'] || K['s'] || K['d'] || K['arrowup'] || K['arrowdown'] || K['arrowleft'] || K['arrowright']) this.player.fishing = null;
+    const joyMoved = typeof TouchCtrl !== 'undefined' && Math.hypot(TouchCtrl.dx || 0, TouchCtrl.dy || 0) > 0.35;
+    if (joyMoved || K['w'] || K['a'] || K['s'] || K['d'] || K['arrowup'] || K['arrowdown'] || K['arrowleft'] || K['arrowright']) this.player.fishing = null;
+    if (!this.player.fishing || this.player.fishing.phase !== prevPhase) {
+      if (typeof Coop !== 'undefined') Coop.sendStateNow();
+    }
   },
   reelIn() {
     const F = this.player.fishing;
     if (!F) return;
+    let caughtId = null;
     if (F.phase === 'bite') {
       const loc = this.map.name === 'cave' ? 'cave' : (this.map.isOceanPx && this.map.isOceanPx(F.x, F.y) ? 'ocean' : 'outdoor');
       const tier = this.toolTier('rod');
@@ -1616,6 +1699,7 @@ const Game = {
       const total = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * total, got = pool[0];
       for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { got = pool[i]; break; } }
+      caughtId = got.id;
       Save.data.bag[got.id] = (Save.data.bag[got.id] || 0) + 1;
       Save.data.stats.fish++;
       if (!Array.isArray(Save.data.fishLog)) Save.data.fishLog = [];
@@ -1635,6 +1719,10 @@ const Game = {
     }
     this.player.fishing = null;
     this.player.action = 0.25; this.player.actionItem = 'rod';
+    if (typeof Coop !== 'undefined') {
+      Coop.sendStateNow();
+      Coop.syncAction('rod', this.toolTier('rod'), null, null, caughtId ? 'water' : null, caughtId);
+    }
   },
 
   // ------------------- 小猫 -------------------
@@ -1993,6 +2081,7 @@ const Game = {
       R(g, Math.round(F.x) - 1, Math.round(F.y + bob) - 1, 3, 2, '#ff5a6a'); R(g, Math.round(F.x) - 1, Math.round(F.y + bob) + 1, 3, 1, '#ffffff');
       if (F.phase === 'bite') this.drawBang(g, p.x, p.y - 34);
     }
+    if (typeof Coop !== 'undefined' && Coop.drawPeerFishing) Coop.drawPeerFishing(g, m, t);
     // 农田目标格子预览（支持升级后的多格范围预览！）
     const item = this.hotbarItem();
     if (m.name === 'outdoor' && !this.player.sit && !F && item && (item === 'hoe' || item === 'can' || item === 'fertilizer' || item.startsWith('seed_'))) {

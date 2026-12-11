@@ -18,6 +18,7 @@ const Coop = {
   _pingTimer: null,
   _topic: '',
   _rxChunks: {},
+  _joinedAt: 0,
   statusText: '单人模式',
 
   // 免费公共 WSS 云中继列表（EMQX 国内高速直连优先，HiveMQ 自动备用，零部署/不用同一 WiFi/不用内网穿透！）
@@ -167,6 +168,8 @@ const Coop = {
               ready = true;
               clearTimeout(failTimer);
               this.mode = 'online';
+              this._joinedAt = Date.now();
+              this._lastSentSig = '';
               this.peers.clear();
               if (Save.data.partner) Save.data.partner.enabled = false;
               this.statusText = `云端直连 · 房间 ${cleanRoom}`;
@@ -176,11 +179,7 @@ const Coop = {
                   try { ws.send(new Uint8Array([0xc0, 0x00])); } catch (e) {} // PINGREQ
                 }
               }, 20000);
-              this.send({
-                type: 'hello', id: this.myId, name: Save.data.name || '小伙伴',
-                appearance: Save.data.appearance || Art.defaultAppearance(),
-                scene: Game.map.name, x: Game.player.x, y: Game.player.y, dir: Game.player.dir, sit: Game.player.sit || null,
-              });
+              this._sendHello(true);
               UI.toast(`☁ 已进入免费异地云房间【${cleanRoom}】（${broker.name}）！让 TA 输入同样口令即可见面 ♥`, 4200);
               if (UI.updateCoopBadge) UI.updateCoopBadge();
               if (UI.refreshCoopModal) UI.refreshCoopModal();
@@ -348,16 +347,12 @@ const Coop = {
         clearTimeout(failTimer);
         this.mode = 'online';
         this.transport = 'ws';
+        this._joinedAt = Date.now();
+        this._lastSentSig = '';
         this.peers.clear();
         if (Save.data.partner) Save.data.partner.enabled = false;
         this.statusText = `已联机 · 房间 ${cleanRoom}`;
-        this.send({
-          type: 'hello',
-          id: this.myId,
-          name: Save.data.name || '小伙伴',
-          appearance: Save.data.appearance || Art.defaultAppearance(),
-          scene: Game.map.name, x: Game.player.x, y: Game.player.y, dir: Game.player.dir, sit: Game.player.sit || null,
-        });
+        this._sendHello(true);
         UI.toast(`🌐 已进入联机房间【${cleanRoom}】！把房号发给 TA 一起玩吧~`, 3600);
         if (UI.updateCoopBadge) UI.updateCoopBadge();
         if (UI.refreshCoopModal) UI.refreshCoopModal();
@@ -435,6 +430,42 @@ const Coop = {
     } catch (e) {}
   },
 
+  _myFishing() {
+    const F = typeof Game !== 'undefined' && Game.player && Game.player.fishing;
+    return F ? { p: F.phase, x: Math.round(F.x), y: Math.round(F.y) } : null;
+  },
+
+  _sendHello(needReply = false) {
+    if (!Game.map) return;
+    this.send({
+      type: 'hello', id: this.myId, name: Save.data.name || '小伙伴',
+      appearance: Save.data.appearance || Art.defaultAppearance(),
+      scene: Game.map.name, x: Math.round(Game.player.x * 10) / 10, y: Math.round(Game.player.y * 10) / 10,
+      dir: Game.player.dir, sit: Game.player.sit || null,
+      fishing: this._myFishing(),
+      rodTier: Game.toolTier ? Game.toolTier('rod') : 0,
+      needReply: !!needReply,
+    });
+  },
+
+  sendStateNow() {
+    if (this.mode !== 'online' || !this.ws || this.ws.readyState !== 1 || !Game.map) return;
+    const p = Game.player, m = Game.map;
+    const rx = Math.round(p.x * 10) / 10, ry = Math.round(p.y * 10) / 10;
+    const fish = this._myFishing();
+    const fishSig = fish ? `${fish.p}:${fish.x},${fish.y}` : '';
+    this._lastSentSig = `${m.name}|${rx}|${ry}|${p.dir}|${p.moving ? 1 : 0}|${p.sit || ''}|${fishSig}`;
+    this.idleHeartbeat = 0;
+    this.stateTimer = 0;
+    this.send({
+      type: 'state', id: this.myId, name: Save.data.name || '小伙伴',
+      scene: m.name, x: rx, y: ry,
+      dir: p.dir, moving: !!p.moving, sit: p.sit || null,
+      fishing: fish,
+      rodTier: Game.toolTier ? Game.toolTier('rod') : 0,
+    });
+  },
+
   onPacket(msg) {
     if (!msg) return;
     if (msg.type === 'welcome') {
@@ -444,6 +475,7 @@ const Coop = {
     if (msg.id === this.myId) return;
     if (msg.type === 'hello' || msg.type === 'state') {
       let peer = this.peers.get(msg.id);
+      const isNew = !peer;
       if (!peer) {
         peer = {
           id: msg.id, isBot: false, name: msg.name || '小伙伴',
@@ -452,19 +484,21 @@ const Coop = {
           scene: msg.scene || 'outdoor', x: msg.x || 464, y: msg.y || 280,
           tx: msg.x || 464, ty: msg.y || 280, dir: msg.dir || 'down',
           moving: false, anim: 0, sit: msg.sit || null, blink: 2,
+          fishing: msg.fishing || null, rodTier: msg.rodTier || 0,
+          actItem: null, actTier: 0, actT: 0, actDur: 0.28,
           chatText: '', chatT: 0, emote: null, emoteT: 0,
         };
         this.peers.set(msg.id, peer);
         UI.toast(`💕 ${peer.name} 加入了房间！`, 2600);
-        // 回发自己的完整造型与位置（无论对方发的是 hello 还是 state，确保双向握手！）
-        this.send({
-          type: 'hello', id: this.myId, name: Save.data.name || '小伙伴',
-          appearance: Save.data.appearance || Art.defaultAppearance(),
-          scene: Game.map.name, x: Game.player.x, y: Game.player.y, dir: Game.player.dir, sit: Game.player.sit || null,
-        });
-        // 后进房同步：若这边正在看电视或放唱片，延迟 400ms 自动把当前播放内容同步给刚进来的 TA！
-        setTimeout(() => this.syncCurrentMediaToRoom(), 400);
         if (UI.refreshCoopModal) UI.refreshCoopModal();
+      }
+      if (isNew || (msg.type === 'hello' && msg.needReply)) {
+        // 双向握手：回发造型与位置 + 同步共享地图/农田/小屋状态 + 正在播放的电视/唱片！
+        this._sendHello(false);
+        setTimeout(() => {
+          this.sendWorldSnap();
+          this.syncCurrentMediaToRoom();
+        }, 320);
       }
       if (msg.name) peer.name = msg.name;
       if (msg.appearance && JSON.stringify(msg.appearance) !== JSON.stringify(peer.appearance)) {
@@ -476,6 +510,20 @@ const Coop = {
       }
       if (msg.x !== undefined) { peer.tx = msg.x; peer.ty = msg.y; }
       if (msg.dir) peer.dir = msg.dir;
+      if (msg.rodTier !== undefined) peer.rodTier = msg.rodTier || 0;
+      if (msg.fishing !== undefined) {
+        const prevF = peer.fishing;
+        const nextF = msg.fishing || null;
+        if (Game.map && peer.scene === Game.map.name) {
+          if (!prevF && nextF) {
+            for (let k = 0; k < 6; k++) Game.spawn('water', nextF.x, nextF.y);
+            if (Math.hypot(peer.x - Game.player.x, peer.y - Game.player.y) < 340) SFX.play('splash');
+          } else if (nextF && nextF.p === 'bite' && (!prevF || prevF.p !== 'bite')) {
+            Game.spawn('ring', nextF.x, nextF.y);
+          }
+        }
+        peer.fishing = nextF;
+      }
       peer.moving = !!msg.moving;
       peer.sit = msg.sit || null;
       peer.lastSeen = performance.now();
@@ -484,6 +532,20 @@ const Coop = {
       if (peer) UI.toast(`${peer.name} 离开了房间`, 2000);
       this.peers.delete(msg.id);
       if (UI.refreshCoopModal) UI.refreshCoopModal();
+    } else if (msg.type === 'act') {
+      this._onRemoteAction(msg);
+    } else if (msg.type === 'farm_op') {
+      this._onRemoteFarmOp(msg);
+    } else if (msg.type === 'node_op') {
+      this._onRemoteNodeOp(msg);
+    } else if (msg.type === 'world_snap') {
+      this._onWorldSnap(msg);
+    } else if (msg.type === 'weather') {
+      this._onRemoteWeather(msg);
+    } else if (msg.type === 'room_sync') {
+      this._onRemoteRoomSync(msg);
+    } else if (msg.type === 'wish') {
+      this._onRemoteWish(msg);
     } else if (msg.type === 'chat') {
       this.peerSay(msg.id, msg.text || '', msg.emote || null);
       SFX.play('ui');
@@ -499,6 +561,7 @@ const Coop = {
     } else if (msg.type === 'lights') {
       Save.data.roomState.lightsOn = !!msg.on;
       if (Closeup.kind === 'tv') Closeup.updateTVLightBtn();
+      Save.write();
     } else if (msg.type === 'tv_sync') {
       if (typeof TV !== 'undefined' && TV.applyRemote) TV.applyRemote(msg);
     } else if (msg.type === 'music_sync') {
@@ -512,6 +575,301 @@ const Coop = {
     } else if (msg.type === 'tv' && msg.url) {
       if (typeof TV !== 'undefined' && TV.applyRemote) TV.applyRemote({ action: 'play', url: msg.url, title: msg.title, name: msg.name });
     }
+  },
+
+  // ---------- 共享世界同步：农田耕种 / 砍树挖矿 / 工具动作 / 天气小屋 ----------
+  syncAction(item, tier = 0, tx = null, ty = null, fx = null, drop = null) {
+    if (this.mode !== 'online' || !Game.map) return;
+    const p = Game.player;
+    this.send({
+      type: 'act', id: this.myId, name: Save.data.name || '小伙伴',
+      scene: Game.map.name,
+      x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, dir: p.dir,
+      item, tier: tier || 0, tx, ty, fx, drop,
+    });
+  },
+
+  _onRemoteAction(msg) {
+    const peer = this.peers.get(msg.id);
+    if (!peer) return;
+    if (msg.scene) peer.scene = msg.scene;
+    if (msg.x !== undefined) { peer.tx = msg.x; peer.ty = msg.y; }
+    if (msg.dir) peer.dir = msg.dir;
+    peer.actItem = msg.item || null;
+    peer.actTier = msg.tier || 0;
+    peer.actDur = 0.28;
+    peer.actT = 0.28;
+    peer.lastSeen = performance.now();
+    if (!Game.map || peer.scene !== Game.map.name) return;
+    const px = msg.tx != null ? msg.tx * TILE + 8 : peer.x;
+    const py = msg.ty != null ? msg.ty * TILE + 10 : peer.y - 10;
+    if (msg.fx === 'dust') {
+      for (let k = 0; k < 4; k++) Game.spawn('dust', px, py);
+    } else if (msg.fx === 'water' || msg.fx === 'splash') {
+      for (let k = 0; k < 5; k++) Game.spawn('water', px, py);
+    } else if (msg.fx === 'sparkle') {
+      for (let k = 0; k < 8; k++) Game.spawn('sparkle', px + (Math.random() - 0.5) * 14, py + (Math.random() - 0.5) * 10);
+    } else if (msg.fx === 'heart') {
+      for (let k = 0; k < 6; k++) Game.spawn('heart', peer.x + (Math.random() - 0.5) * 20, peer.y - 16 - Math.random() * 10);
+    }
+    if (msg.drop && Art.icons && Art.icons[msg.drop]) {
+      Game.popItem(peer.x, peer.y - 30, Art.icons[msg.drop]);
+    }
+    if (Math.hypot(peer.x - Game.player.x, peer.y - Game.player.y) < 340) {
+      const it = msg.item;
+      if (it === 'hoe') SFX.play('hoe');
+      else if (it === 'can') SFX.play('water');
+      else if (it === 'harvest') SFX.play('harvest');
+      else if (it === 'rod' && msg.drop) SFX.play('catch');
+      else if (it === 'fertilizer' || it === 'star_elixir' || it === 'love_latte' || it === 'berry_parfait') SFX.play('chime');
+      else if (it && ITEMS[it] && ITEMS[it].crop) SFX.play('plant');
+    }
+  },
+
+  syncFarm(ops, fx = null) {
+    if (this.mode !== 'online' || !ops || !ops.length) return;
+    for (let i = 0; i < ops.length; i += 80) {
+      const batch = ops.slice(i, i + 80).map(op => op.f
+        ? [op.k, op.f.c || null, op.f.g || 0, op.f.w ? 1 : 0]
+        : [op.k]);
+      this.send({ type: 'farm_op', id: this.myId, ops: batch, fx });
+    }
+  },
+
+  _onRemoteFarmOp(msg) {
+    if (!msg || !Array.isArray(msg.ops) || !Save.data) return;
+    const farm = Save.data.farm;
+    const showFx = Game.map && Game.map.name === 'outdoor' && msg.ops.length <= 16;
+    for (const row of msg.ops) {
+      if (!Array.isArray(row) || !row[0]) continue;
+      const k = row[0];
+      if (row.length === 1) {
+        delete farm[k];
+      } else {
+        farm[k] = { c: row[1] || null, g: row[2] || 0, w: !!row[3] };
+      }
+      if (showFx && msg.fx) {
+        const [tx, ty] = k.split(',').map(Number);
+        if (!Number.isNaN(tx) && !Number.isNaN(ty)) {
+          const cnt = msg.fx === 'sparkle' ? 5 : 3;
+          for (let i = 0; i < cnt; i++) Game.spawn(msg.fx, tx * TILE + 8, ty * TILE + 10);
+        }
+      }
+    }
+    Save.write();
+  },
+
+  syncNode(scene, o, tool, cleared, respawnDays = 0, drop = null) {
+    if (this.mode !== 'online' || !o || !o.nid) return;
+    this.send({
+      type: 'node_op', id: this.myId,
+      scene, nid: o.nid, tool,
+      hp: Math.max(0, Math.round(o.hp * 10) / 10),
+      cleared: !!cleared,
+      respawnDays: respawnDays || 0,
+      drop: drop || null,
+    });
+  },
+
+  _onRemoteNodeOp(msg) {
+    if (!msg || !msg.scene || !msg.nid || !Game.maps) return;
+    const map = Game.maps[msg.scene];
+    if (!map) return;
+    const o = map.objects.find(x => x.nid === msg.nid);
+    if (!o) return;
+    o.hitT = 0.24;
+    if (typeof msg.hp === 'number') o.hp = msg.hp;
+    const sameScene = Game.map && Game.map.name === msg.scene;
+    if (sameScene) {
+      for (let k = 0; k < 6; k++) Game.spawn(msg.tool === 'axe' ? 'dust' : 'sparkle', o.x + (Math.random() - 0.5) * 10, o.y - 10);
+      if (Math.hypot(o.x - Game.player.x, o.y - Game.player.y) < 340) {
+        SFX.play(msg.cleared ? 'break' : (msg.tool === 'axe' ? 'chop' : 'pick'));
+      }
+    }
+    if (msg.cleared) {
+      o.cleared = true;
+      o.hp = 0;
+      if (o.tx !== undefined) map.solid[o.ty * map.tw + o.tx] = map.baseSolid[o.ty * map.tw + o.tx];
+      Save.data.clearedNodes[o.nid] = Save.data.day + Math.max(1, msg.respawnDays || 2);
+      if (sameScene && msg.drop && Art.icons && Art.icons[msg.drop]) {
+        Game.popItem(o.x, o.y - 14, Art.icons[msg.drop]);
+      }
+      Save.write();
+    }
+  },
+
+  syncWeather(weather) {
+    if (this.mode !== 'online') return;
+    this.send({ type: 'weather', id: this.myId, name: Save.data.name || '小伙伴', weather });
+  },
+
+  _onRemoteWeather(msg) {
+    if (!msg || !msg.weather || !Save.data) return;
+    Save.data.weather = msg.weather;
+    if (msg.weather === 'rain') {
+      for (const k in Save.data.farm) Save.data.farm[k].w = true;
+    }
+    SFX.updateAmbient();
+    UI.updateHUD();
+    Save.write();
+    const label = msg.weather === 'sun' ? '晴朗 ☀' : msg.weather === 'rain' ? (Game.season().id === 'winter' ? '下雪 ❄' : '微雨 🌧') : '多云 ☁';
+    UI.toast(`✨ ${msg.name || '小伙伴'} 改变了天气，现在变得${label}`, 2400);
+  },
+
+  syncRoom() {
+    if (this.mode !== 'online' || !Save.data) return;
+    this.send({
+      type: 'room_sync', id: this.myId,
+      roomState: Save.data.roomState,
+      owned: Save.data.ownedFurniture,
+      hidden: Save.data.hiddenFurniture,
+    });
+  },
+
+  _onRemoteRoomSync(msg) {
+    if (!msg || !Save.data) return;
+    if (msg.roomState) Object.assign(Save.data.roomState, msg.roomState);
+    if (Array.isArray(msg.owned)) {
+      for (const fid of msg.owned) {
+        if (!Save.data.ownedFurniture.includes(fid)) Save.data.ownedFurniture.push(fid);
+      }
+    }
+    if (Array.isArray(msg.hidden)) {
+      Save.data.hiddenFurniture = msg.hidden.slice();
+    }
+    if (Game.maps && Game.maps.interior) {
+      World.refreshInterior(Game.maps.interior, Save.data.ownedFurniture, Save.data.hiddenFurniture);
+    }
+    if (Closeup.kind === 'tv') Closeup.updateTVLightBtn();
+    Save.write();
+  },
+
+  syncWish(wish) {
+    if (this.mode !== 'online' || !wish) return;
+    this.send({ type: 'wish', id: this.myId, name: Save.data.name || '小伙伴', wish });
+  },
+
+  _onRemoteWish(msg) {
+    if (!msg || !msg.wish || !Save.data) return;
+    if (!Array.isArray(Save.data.wishes)) Save.data.wishes = [];
+    const exists = Save.data.wishes.some(w => w.text === msg.wish.text && w.meta === msg.wish.meta);
+    if (!exists) {
+      Save.data.wishes.push(msg.wish);
+      Save.write();
+      if (UI.stack && UI.stack.includes('wish-modal')) UI.renderWishes();
+      UI.toast(`✦ ${msg.name || '小伙伴'} 在星愿水晶里写下了新愿望！`, 2600);
+    }
+  },
+
+  sendWorldSnap() {
+    if (this.mode !== 'online' || !Save.data) return;
+    const farmRows = [];
+    for (const k in Save.data.farm) {
+      const f = Save.data.farm[k];
+      if (f) farmRows.push([k, f.c || null, f.g || 0, f.w ? 1 : 0]);
+    }
+    const cl = Save.data.clearedNodes || {};
+    const day = Save.data.day || 1;
+    const cleared = Object.keys(cl).filter(k => cl[k] > day);
+    this.send({
+      type: 'world_snap', id: this.myId, joinedAt: this._joinedAt || Date.now(),
+      farm: farmRows,
+      cleared,
+      weather: Save.data.weather,
+      roomState: Save.data.roomState,
+      owned: Save.data.ownedFurniture || [],
+      hidden: Save.data.hiddenFurniture || [],
+      wishes: (Save.data.wishes || []).slice(-30),
+    });
+  },
+
+  _onWorldSnap(msg) {
+    if (!msg || !Save.data) return;
+    const farm = Save.data.farm;
+    const remoteWinsTie = msg.joinedAt && this._joinedAt
+      ? (msg.joinedAt < this._joinedAt || (msg.joinedAt === this._joinedAt && msg.id < this.myId))
+      : (msg.id < this.myId);
+    let dirty = false;
+
+    // 1. 合并农田（双方已开垦与种下的田都会立即可见，绝不误删任何一方作物！）
+    if (Array.isArray(msg.farm)) {
+      for (const row of msg.farm) {
+        if (!Array.isArray(row) || row.length < 4) continue;
+        const [k, c, g, w] = row;
+        const cur = farm[k];
+        if (!cur) {
+          farm[k] = { c: c || null, g: g || 0, w: !!w };
+          dirty = true;
+        } else if (!cur.c && c) {
+          cur.c = c; cur.g = g || 0; cur.w = cur.w || !!w;
+          dirty = true;
+        } else if (cur.c && c) {
+          if (cur.c === c) {
+            if ((g || 0) > (cur.g || 0)) { cur.g = g; dirty = true; }
+            if (w && !cur.w) { cur.w = true; dirty = true; }
+          } else if (remoteWinsTie) {
+            cur.c = c; cur.g = g || 0; cur.w = !!w;
+            dirty = true;
+          }
+        } else if (!cur.c && !c && w && !cur.w) {
+          cur.w = true; dirty = true;
+        }
+      }
+    }
+
+    // 2. 合并已砍伐/挖掘的树木与矿石节点
+    let nodeDirty = false;
+    if (Array.isArray(msg.cleared)) {
+      for (const nid of msg.cleared) {
+        if (!Save.data.clearedNodes[nid] || Save.data.clearedNodes[nid] <= Save.data.day) {
+          Save.data.clearedNodes[nid] = Save.data.day + 2;
+          nodeDirty = true;
+          dirty = true;
+        }
+      }
+    }
+    if (nodeDirty && Game.syncClearedNodes) Game.syncClearedNodes();
+
+    // 3. 合并小屋家具与星愿水晶，并由房主同步天气与室内灯光状态
+    let furnDirty = false;
+    if (Array.isArray(msg.owned)) {
+      for (const fid of msg.owned) {
+        if (!Save.data.ownedFurniture.includes(fid)) {
+          Save.data.ownedFurniture.push(fid);
+          furnDirty = true; dirty = true;
+        }
+      }
+    }
+    if (remoteWinsTie) {
+      if (msg.weather && msg.weather !== Save.data.weather) {
+        Save.data.weather = msg.weather;
+        SFX.updateAmbient();
+        UI.updateHUD();
+        dirty = true;
+      }
+      if (msg.roomState) {
+        Object.assign(Save.data.roomState, msg.roomState);
+        if (Closeup.kind === 'tv') Closeup.updateTVLightBtn();
+        dirty = true;
+      }
+      if (Array.isArray(msg.hidden)) {
+        Save.data.hiddenFurniture = msg.hidden.slice();
+        furnDirty = true; dirty = true;
+      }
+    }
+    if (furnDirty && Game.maps && Game.maps.interior) {
+      World.refreshInterior(Game.maps.interior, Save.data.ownedFurniture, Save.data.hiddenFurniture);
+    }
+    if (Array.isArray(msg.wishes)) {
+      if (!Array.isArray(Save.data.wishes)) Save.data.wishes = [];
+      for (const w of msg.wishes) {
+        if (w && w.text && !Save.data.wishes.some(x => x.text === w.text && x.meta === w.meta)) {
+          Save.data.wishes.push(w);
+          dirty = true;
+        }
+      }
+    }
+    if (dirty) Save.write();
   },
 
   // ---------- 情侣同看电视 / 同听唱片 / 共享照片墙同步工具 ----------
@@ -736,6 +1094,10 @@ const Coop = {
       if (peer.blink < -0.14) peer.blink = 2.2 + Math.random() * 3.2;
       if (peer.chatT > 0) peer.chatT = Math.max(0, peer.chatT - dt);
       if (peer.emoteT > 0) peer.emoteT = Math.max(0, peer.emoteT - dt);
+      if (peer.actT > 0) peer.actT = Math.max(0, peer.actT - dt);
+      if (peer.fishing && peer.scene === m.name && peer.fishing.p === 'wait' && Math.random() < dt * 0.8) {
+        Game.spawn('ring', peer.fishing.x, peer.fishing.y);
+      }
 
       if (peer.isBot) {
         // 切换场景自动贴身跟随进入
@@ -829,7 +1191,9 @@ const Coop = {
       if (this.stateTimer >= interval) {
         this.stateTimer = 0;
         const rx = Math.round(p.x * 10) / 10, ry = Math.round(p.y * 10) / 10;
-        const sig = `${m.name}|${rx}|${ry}|${p.dir}|${p.moving ? 1 : 0}|${p.sit || ''}`;
+        const fish = this._myFishing();
+        const fishSig = fish ? `${fish.p}:${fish.x},${fish.y}` : '';
+        const sig = `${m.name}|${rx}|${ry}|${p.dir}|${p.moving ? 1 : 0}|${p.sit || ''}|${fishSig}`;
         if (this.transport !== 'cloud' || sig !== this._lastSentSig || this.idleHeartbeat >= 1.8) {
           this._lastSentSig = sig;
           this.idleHeartbeat = 0;
@@ -837,6 +1201,8 @@ const Coop = {
             type: 'state', id: this.myId, name: Save.data.name || '小伙伴',
             scene: m.name, x: rx, y: ry,
             dir: p.dir, moving: !!p.moving, sit: p.sit || null,
+            fishing: fish,
+            rodTier: Game.toolTier ? Game.toolTier('rod') : 0,
           });
         }
       }
@@ -874,13 +1240,51 @@ const Coop = {
       const isHD = !!img.hd;
       const dw = isHD ? img.width / 2 : (img.width || 20), dh = isHD ? img.height / 2 : (img.height || 28);
       const bob = peer.moving && f !== 0 ? -1 : 0;
+      const swinging = peer.actT > 0 && peer.actItem;
+      const tool = swinging ? peer.actItem : (peer.fishing ? 'rod' : null);
+      const tier = swinging ? (peer.actTier || 0) : (peer.rodTier || 0);
+      const icon = tool ? (TOOLS.includes(tool) ? Art.getToolIcon(tool, tier) : Art.icons[tool]) : null;
+      const v = DIRV[dir] || DIRV.down;
+      const drawTool = () => {
+        if (!icon) return;
+        const dur = peer.actDur || 0.28;
+        const k = (!swinging && peer.fishing) ? 0 : Math.max(0, Math.min(1, 1 - (peer.actT || 0) / dur));
+        g.save();
+        const hx = Math.round(x + v[0] * 9 + (dir === 'up' || dir === 'down' ? 7 : 0));
+        const hy = Math.round(y - 13 + v[1] * 4);
+        g.translate(hx, hy);
+        const ang = (dir === 'left' ? -1 : 1) * ((!swinging && peer.fishing) ? -0.6 : (-1.1 + k * 1.6));
+        g.rotate(ang);
+        if (dir === 'left') g.scale(-1, 1);
+        g.drawImage(icon, -4, -14);
+        g.restore();
+      };
+      if (dir === 'up') drawTool();
       g.drawImage(img, x - dw / 2, y - dh + bob, dw, dh);
+      if (dir !== 'up') drawTool();
       // 害羞红晕加强（抱抱/贴贴/收花时双颊微红！）
       if (anim) {
         g.fillStyle = 'rgba(255,112,152,0.55)';
         g.fillRect(x - 4, y - dh + 11, 2, 1);
         g.fillRect(x + 2, y - dh + 11, 2, 1);
       }
+    }
+  },
+
+  // ---------- 绘制同场景联机好友的钓鱼线、浮漂与咬钩惊叹号！ ----------
+  drawPeerFishing(g, map, t) {
+    if (!map) return;
+    for (const peer of this.peers.values()) {
+      if (peer.scene !== map.name || !peer.fishing) continue;
+      const F = peer.fishing;
+      const v = DIRV[peer.dir] || DIRV.down;
+      const hx = peer.x + v[0] * 8 + (peer.dir === 'up' ? 4 : 0), hy = peer.y - 22;
+      const bob = F.p === 'bite' ? Math.sin(t * 30) * 1.5 + 1 : Math.sin(t * 3) * 0.5;
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.6;
+      g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + F.x) / 2, Math.max(hy, F.y) + 6, F.x, F.y + bob); g.stroke();
+      R(g, Math.round(F.x) - 1, Math.round(F.y + bob) - 1, 3, 2, '#ff5a6a');
+      R(g, Math.round(F.x) - 1, Math.round(F.y + bob) + 1, 3, 1, '#ffffff');
+      if (F.p === 'bite') Game.drawBang(g, peer.x, peer.y - 44);
     }
   },
 
