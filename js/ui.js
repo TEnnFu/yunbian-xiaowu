@@ -626,38 +626,6 @@ const UI = {
     Game.talkingNpc = null;
   },
 
-  // ---- 钓鱼宝箱精美像素特写弹窗 ----
-  openChestCloseup(loot) {
-    if (!loot) return;
-    const img = $('chest-img');
-    if (img) img.src = 'assets/portraits/chest_closeup.png?v=1';
-    const list = $('chest-loot');
-    if (list) {
-      list.innerHTML = '';
-      // 金币奖励卡
-      const gCard = document.createElement('div');
-      gCard.className = 'chest-item hi';
-      if (Art.icons.coin) gCard.appendChild(this.makeIconEl(Art.icons.coin, 34));
-      gCard.insertAdjacentHTML('beforeend', `<div class="ci-info"><div class="ci-nm">沉船金币 +${loot.gold} G</div><div class="ci-sub">已自动存入钱包 💰</div></div>`);
-      list.appendChild(gCard);
-      for (const entry of loot.items) {
-        const it = ITEMS[entry.id];
-        if (!it) continue;
-        const card = document.createElement('div');
-        card.className = 'chest-item' + (entry.highlight ? ' hi' : '');
-        if (Art.icons[entry.id]) card.appendChild(this.makeIconEl(Art.icons[entry.id], 34));
-        card.insertAdjacentHTML('beforeend', `<div class="ci-info"><div class="ci-nm">${U.esc(it.name)} ×${entry.qty}${entry.highlight ? ' <span class="tag love">✨ 珍宝</span>' : ''}</div><div class="ci-sub">${U.esc(it.tip || '可高价出售或作为心意礼物送给小镇女孩！')}</div></div>`);
-        list.appendChild(card);
-      }
-    }
-    SFX.play('birthday');
-    const tb = $('toasts');
-    if (tb) tb.innerHTML = '';
-    this.open('chest-modal');
-    const ok = $('chest-ok');
-    if (ok) ok.onclick = () => { SFX.play('ui'); this.close('chest-modal'); };
-  },
-
   viewSchedule(body, npcId) {
     if (typeof NPCSched === 'undefined') return;
     const s = NPCSched.summaryLines(npcId);

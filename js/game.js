@@ -1943,8 +1943,19 @@ const Game = {
       Coop.sendStateNow();
       Coop.syncAction('rod', this.toolTier('rod'), null, null, chestLoot ? 'sparkle' : (caughtId ? 'water' : null), chestLoot ? chestLoot.mainId : caughtId);
     }
-    if (chestLoot && typeof UI !== 'undefined' && UI.openChestCloseup) {
-      setTimeout(() => UI.openChestCloseup(chestLoot), 360);
+    if (chestLoot) {
+      // 跟钓鱼一样轻盈无打断展示：头顶依次弹出宝箱与珍宝图标 + 顶部精致提示条！
+      const parts = [`+${chestLoot.gold}G`];
+      for (const e of chestLoot.items) {
+        if (ITEMS[e.id]) parts.push(`${ITEMS[e.id].name} ×${e.qty}`);
+      }
+      setTimeout(() => {
+        SFX.play('upgrade');
+        if (Art.icons.chest) this.popItem(this.player.x, this.player.y - 36, Art.icons.chest);
+        const mainIcon = Art.icons[chestLoot.mainId] || Art.icons.chest;
+        setTimeout(() => { if (mainIcon) this.popItem(this.player.x + 8, this.player.y - 34, mainIcon); }, 220);
+        UI.toast(`✨ 钓起钓鱼宝箱！获得 ${parts.join(' · ')}`, 3600, mainIcon);
+      }, 280);
     }
   },
 
