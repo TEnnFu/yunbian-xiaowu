@@ -126,6 +126,7 @@ const UI = {
     $('mn-sfx').onchange = e => { Save.data.settings.sfx = e.target.checked; Save.write(); };
     $('mn-amb').onchange = e => { Save.data.settings.ambient = e.target.checked; Save.write(); SFX.updateAmbient(); };
     if ($('mn-bgm')) $('mn-bgm').onchange = e => { Save.data.settings.bgm = e.target.checked; Save.write(); if (typeof BGM !== 'undefined') BGM.sync(); };
+    if ($('mn-touch')) $('mn-touch').onchange = e => { if (typeof TouchCtrl !== 'undefined') TouchCtrl.setEnabled(e.target.checked); };
     $('mn-reset').onclick = async () => {
       if (!confirm('确定要清除存档、从第 1 天重新开始吗？\n（照片、歌曲和片单会保留）')) return;
       localStorage.removeItem(Save.key); location.reload();
@@ -906,6 +907,7 @@ const UI = {
     $('mn-sfx').checked = Save.data.settings.sfx;
     $('mn-amb').checked = Save.data.settings.ambient;
     if ($('mn-bgm')) $('mn-bgm').checked = Save.data.settings.bgm !== false;
+    if ($('mn-touch') && typeof TouchCtrl !== 'undefined') $('mn-touch').checked = !!TouchCtrl.enabled;
     const lb = $('mn-lights');
     if (lb) {
       const inRoom = Game.map && Game.map.name === 'interior';

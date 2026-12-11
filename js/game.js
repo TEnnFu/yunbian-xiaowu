@@ -293,6 +293,7 @@ const Game = {
     UI.init();
     if (typeof Portraits !== 'undefined') Portraits.init();
     if (typeof MadokaEvent !== 'undefined') MadokaEvent.init();
+    if (typeof TouchCtrl !== 'undefined') TouchCtrl.init();
     Closeup.init();
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -362,12 +363,13 @@ const Game = {
   },
   resize() {
     const iw = Math.max(320, innerWidth || 0), ih = Math.max(180, innerHeight || 0);
-    const basePS = Math.max(2, Math.round(ih / 255));
+    // 兼顾竖屏手机与桌面宽屏：按宽高较小比例计算像素倍率，避免窄屏手机横向过度放大！
+    const basePS = Math.max(2, Math.round(Math.min(ih / 255, iw / 205)));
     const vista = (Save.data && Save.data.settings && Save.data.settings.vista !== undefined) ? Save.data.settings.vista : 1;
     const isOutdoorPlay = this.map && this.map.name === 'outdoor' && (this.mode === 'play' || this.mode === 'transition');
     let ps = basePS;
     if (isOutdoorPlay) {
-      if (vista === 1) ps = Math.max(2, basePS - 1);
+      if (vista === 1) ps = Math.max(iw < 480 ? 1.75 : 2, basePS - 1);
       else if (vista === 2) ps = basePS >= 4 ? 2 : 1.5;
     }
     this.PS = ps;
@@ -410,6 +412,7 @@ const Game = {
     window.addEventListener('keyup', e => { this.keys[e.key.toLowerCase()] = false; });
     window.addEventListener('blur', () => { this.keys = {}; });
     this.canvas.addEventListener('mousedown', e => {
+      if (typeof TouchCtrl !== 'undefined' && TouchCtrl.recentTouch()) return;
       if (this.mode === 'title') return;
       if (this.mode === 'panorama') {
         if ($('chat-bar') && !$('chat-bar').classList.contains('hidden')) { UI.closeChatBar(); return; }
@@ -506,6 +509,7 @@ const Game = {
       this.updateCamera(dt);
       this.updatePrompt();
     }
+    if (typeof TouchCtrl !== 'undefined') TouchCtrl.syncUI();
     // 物理互动演出倒计时（抱抱 / 贴贴 / 送花 / 蹲下摸猫）
     if (this.interactAnim) {
       const a = this.interactAnim;
@@ -594,22 +598,28 @@ const Game = {
     if (K['d'] || K['arrowright']) dx += 1;
     if (K['w'] || K['arrowup']) dy -= 1;
     if (K['s'] || K['arrowdown']) dy += 1;
-    if (p.sit) { if (dx || dy) this.standUp(); return; }
-    p.moving = !!(dx || dy);
+    let sprinting = !!K['shift'];
+    if (typeof TouchCtrl !== 'undefined' && (TouchCtrl.dx || TouchCtrl.dy)) {
+      dx += TouchCtrl.dx;
+      dy += TouchCtrl.dy;
+      if (TouchCtrl.sprint) sprinting = true;
+    }
+    if (p.sit) { if (Math.hypot(dx, dy) > 0.25) this.standUp(); return; }
+    p.moving = Math.hypot(dx, dy) > 0.05;
     if (p.moving && p.action <= 0) {
       if (Math.abs(dx) > Math.abs(dy) || (dx && p.dir !== 'up' && p.dir !== 'down' && dy === 0)) p.dir = dx < 0 ? 'left' : 'right';
       else if (dy) p.dir = dy < 0 ? 'up' : 'down';
-      if (dx && dy) { if (!((p.dir === 'left' && dx < 0) || (p.dir === 'right' && dx > 0) || (p.dir === 'up' && dy < 0) || (p.dir === 'down' && dy > 0))) p.dir = dy < 0 ? 'up' : 'down'; }
+      if (dx && dy) { if (!((p.dir === 'left' && dx < 0) || (p.dir === 'right' && dx > 0) || (p.dir === 'up' && dy < 0) || (p.dir === 'down' && dy > 0))) p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'); }
       const len = Math.hypot(dx, dy);
-      const sp = (K['shift'] ? 115 : 74) * dt;
+      const sp = (sprinting ? 115 : 74) * dt;
       const mx = dx / len * sp, my = dy / len * sp;
       if (!this.blocked(p.x + mx, p.y)) p.x += mx;
       else if (!dy) { if (!this.blocked(p.x + mx, p.y - 4)) p.y -= 32 * dt; else if (!this.blocked(p.x + mx, p.y + 4)) p.y += 32 * dt; }
       if (!this.blocked(p.x, p.y + my)) p.y += my;
       else if (!dx) { if (!this.blocked(p.x - 4, p.y + my)) p.x -= 32 * dt; else if (!this.blocked(p.x + 4, p.y + my)) p.x += 32 * dt; }
-      p.anim += dt * (K['shift'] ? 11 : 8);
+      p.anim += dt * (sprinting ? 11 : 8);
       // 地形感知脚步声（冬日清脆踩雪声 / 雨天水花 / 沙滩沙沙 / 木板 / 石砖 / 草地）+ 雪地与沙滩脚印！
-      this._stepAcc += dt * (K['shift'] ? 1.55 : 1.0);
+      this._stepAcc += dt * (sprinting ? 1.55 : 1.0);
       if (this._stepAcc >= 0.31) {
         this._stepAcc = 0;
         this._stepSide = -this._stepSide;
