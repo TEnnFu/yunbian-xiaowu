@@ -2,9 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#3b2a3a">
 <title>云边小屋</title>
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -39,6 +42,25 @@
   <div id="hotbar-name"></div>
   <div id="hotbar" class="panel"></div>
   <div id="prompt" class="hidden"></div>
+</div>
+
+<!-- 手机 / 平板触屏控制层（双指独立操作：左虚拟摇杆 + 右智能互动/工具/聊天/灯） -->
+<div id="touch-ui" class="hidden">
+  <div id="touch-joy" aria-label="方向摇杆">
+    <div id="joy-ring">
+      <div id="joy-knob"></div>
+    </div>
+  </div>
+  <div id="touch-acts">
+    <div id="tc-quick">
+      <button type="button" id="tc-light" class="tc-pill hidden" title="开关室内灯">🌙</button>
+      <button type="button" id="tc-chat" class="tc-pill" title="聊天与颜文字">💬</button>
+    </div>
+    <div id="tc-main">
+      <button type="button" id="tc-use" class="tc-btn alt"><span id="tc-use-lbl">使用</span></button>
+      <button type="button" id="tc-interact" class="tc-btn pri"><span id="tc-int-lbl">互动</span></button>
+    </div>
+  </div>
 </div>
 
 <!-- 高清原生 DPI 世界聊天气泡 & 名牌层（彻底告别低分辨率模糊与夜色变暗！） -->
@@ -236,6 +258,7 @@
     <label class="check"><input type="checkbox" id="mn-bgm"> 游戏背景音乐（BGM）</label>
     <label class="check"><input type="checkbox" id="mn-sfx"> 音效与脚步声</label>
     <label class="check"><input type="checkbox" id="mn-amb"> 环境声（雨声、海浪、鸟鸣、钟摆）</label>
+    <label class="check"><input type="checkbox" id="mn-touch"> 📱 手机触屏摇杆与按键</label>
     <div class="muted small">游戏会自动保存。照片、歌曲、视频与星愿都保存在本地浏览器中。</div>
     <button class="btn danger" id="mn-reset">清除存档重新开始</button>
   </div>
@@ -399,6 +422,10 @@
     <button class="pt-btn" data-h="18.15">🌇 晚霞</button>
     <button class="pt-btn" data-h="22.5">🌙 星空</button>
   </div>
+  <div id="pano-acts">
+    <button type="button" class="pt-btn" id="pano-chat-btn">💬 聊天</button>
+    <button type="button" class="pt-btn" id="pano-stand-btn">✕ 起身</button>
+  </div>
   <div class="pano-hint">按 1~5 切换时刻 · 按 T 聊天/颜文字 · 按 E 起身</div>
 </div>
 
@@ -439,7 +466,8 @@
 <script src="js/net.js?v=25"></script>
 <script src="js/portraits.js?v=22"></script>
 <script src="js/madoka_event.js?v=24"></script>
-<script src="js/ui.js?v=25"></script>
-<script src="js/game.js?v=22"></script>
+<script src="js/ui.js?v=26"></script>
+<script src="js/touch.js?v=26"></script>
+<script src="js/game.js?v=26"></script>
 </body>
 </html>
