@@ -1239,6 +1239,55 @@ const Game = {
         if (typeof Coop !== 'undefined') Coop.syncRoom();
         Save.write();
         break;
+      case 'shrineOffer': {
+        const opt = await UI.choice('【云边绯樱神社 · 赛钱箱】\n粗草注连绳下挂着古朴铜铃。要投入 10 G 赛钱摇铃祈愿吗？⛩️', ['投入 10 G 诚心祈愿 🪙', '静静合掌祈福（免费）', '先离开']);
+        if (opt === 2) break;
+        SFX.play('bell');
+        for (let k = 0; k < 16; k++) this.spawn(k % 2 ? 'petal' : 'sparkle', 216 + (Math.random() - 0.5) * 64, 168 + (Math.random() - 0.5) * 28, { color: k % 2 ? '#ffb8d0' : '#ffe888' });
+        if (opt === 0) {
+          if (Save.data.coins < 10) { UI.toast('钱包里还差几枚金币，心意神明也收到啦~', 2200); break; }
+          Save.data.coins -= 10;
+          const r = Math.random();
+          let extra = '';
+          if (r < 0.35) {
+            Save.data.bag.sakura_bloom = (Save.data.bag.sakura_bloom || 0) + 1;
+            this.popItem(216, 160, Art.icons.sakura_bloom);
+            extra = '\n\n🌸 一阵微风从社檐拂过，落下一枝晶莹的【垂丝樱兰 ×1】！';
+          } else if (r < 0.65) {
+            Save.data.coins += 25;
+            extra = '\n\n✨ 大吉回礼！石阶缝里竟闪出一枚闪亮的幸运金币（净得 +15 G）！';
+          } else {
+            extra = '\n\n🏮 赛钱箱里传来清脆回响：「愿结界守护你们每一次跨山越海的相见。」';
+          }
+          UI.updateHUD(); Save.write();
+          UI.dialog('云边绯樱神社 ⛩️', `当啷——清脆的铜铃声回荡在三重朱红鸟居之上。${extra}`);
+        } else {
+          UI.dialog('云边绯樱神社 ⛩️', '拍手两下、轻轻合掌。山风穿过三重朱红鸟居，把你的思念轻轻送往云端彼岸。');
+        }
+        break;
+      }
+      case 'waterBasin':
+        SFX.play('water');
+        for (let k = 0; k < 8; k++) this.spawn('water', 278 + (Math.random() - 0.5) * 14, 214);
+        UI.dialog('神社手水舍 💧', '舀起一勺清冽山泉洗净双手，沁凉的水气让人心境瞬间澄澈如镜。');
+        break;
+      case 'bambooGazebo': {
+        SFX.play('chime');
+        for (let k = 0; k < 12; k++) this.spawn('sparkle', 528 + (Math.random() - 0.5) * 48, 1020 + (Math.random() - 0.5) * 24, { color: k % 2 ? '#fff2a4' : '#96f0b0' });
+        const night = this.hour() >= 19.3 || this.hour() < 5.5;
+        UI.dialog('迷途竹林 · 永夜月见亭 🎋', night
+          ? '满月纸灯笼在万竿翠竹间亮起温柔黄晕，小玉兔石雕静静守在茶几旁。\n沏上一壶竹叶月光茶，仿佛走入了只属于两个人的永远之夜。'
+          : '风吹竹海沙沙作响，透过层层翠绿竹叶洒下斑驳碎金。\n坐在竹亭里歇歇脚，连迷路都变成了一件浪漫的事呢~');
+        break;
+      }
+      case 'magicRune':
+        SFX.play('upgrade');
+        for (let k = 0; k < 18; k++) {
+          const ang = (k / 18) * Math.PI * 2;
+          this.spawn('sparkle', 1324 + Math.cos(ang) * 24, 240 + Math.sin(ang) * 14, { color: k % 2 ? '#d4a6ff' : '#8ceeff' });
+        }
+        UI.dialog('魔法森林 · 星辉符文石 🍄✦', '指尖轻触古老符文石，周围的发光大蘑菇齐齐亮起紫蓝微光！\n「在星尘与菌光交织的魔法森林深处，思念本身就是最强大的魔法。」');
+        break;
       case 'hugPartner':
         if (typeof Coop !== 'undefined') Coop.interactPartner(it.peer || null, 'hug');
         break;
@@ -2265,7 +2314,7 @@ const Game = {
     const inView = (x, y, r = 64) => x > vx0 - r && x < vx0 + vw + r && y > vy0 - 20 && y < vy0 + vh + r + 35;
     for (const o of m.objects) {
       if (o.cleared || o.indoor) continue;
-      const rad = (o.type === 'house' || o.type === 'windmill' || o.type === 'lighthouse' || o.type === 'landmark') ? 190 : o.type === 'animalHouse' ? 105 : o.type === 'mineEntrance' ? 85 : 68;
+      const rad = (o.type === 'house' || o.type === 'windmill' || o.type === 'lighthouse' || o.type === 'landmark' || o.type === 'torii' || o.type === 'waterTorii') ? 190 : o.type === 'animalHouse' ? 105 : (o.type === 'mineEntrance' || o.type === 'bamboo') ? 85 : 68;
       if (inView(o.x, o.y, rad)) list.push(o);
     }
     if (m.name === 'outdoor') {
@@ -2300,6 +2349,7 @@ const Game = {
     // 阴影
     for (const o of list) {
       if (o.type === 'tree') ellFill(g, o.x, o.y - 1, o.kind === 'pine' ? 9 : 14, 4, 'rgba(40,30,70,0.2)');
+      else if (o.type === 'bamboo') ellFill(g, o.x, o.y - 1, 10, 3, 'rgba(26,56,42,0.22)');
       else if (o.type === 'player' && !this.player.sit) ellFill(g, o.x, o.y, 5, 2, 'rgba(40,30,70,0.25)');
       else if (o.type === 'peer' && !o.peer.sit) ellFill(g, o.x, o.y, 5, 2, 'rgba(40,30,70,0.25)');
       else if (o.type === 'cat' || o.type === 'npc' || o.type === 'madokaCameo') ellFill(g, o.x, o.y, 6, 2, 'rgba(40,30,70,0.25)');
@@ -2398,6 +2448,19 @@ const Game = {
         if (s > 0.55) R(g, x, y, s > 0.85 ? 3 : 2, 1, s > 0.85 ? '#ffffff' : '#bfeaff');
         else if (s < -0.6) R(g, x + Math.round(Math.sin(t + hx * 6) * 2), y, 4, 1, '#7fcde6');
       }
+    }
+    // 雾之星湖 · 幻想乡柔美流动湖雾带（清晨、傍晚与夜晚格外如梦似幻！）
+    if (m.lake && vx0 + vw > m.lake.cx - m.lake.rx && vx0 < m.lake.cx + m.lake.rx && vy0 + vh > m.lake.cy - m.lake.ry && vy0 < m.lake.cy + m.lake.ry) {
+      const h = this.hour();
+      const mistA = (h < 8.5 || h > 17.2) ? 0.22 : 0.10;
+      g.save();
+      for (let k = 0; k < 5; k++) {
+        const mx = m.lake.cx - 170 + ((t * (7 + k * 2.1) + k * 74) % 340);
+        const my = m.lake.cy - 68 + k * 34 + Math.sin(t * 0.6 + k) * 5;
+        g.globalAlpha = mistA * (0.7 + 0.3 * Math.sin(t * 0.9 + k * 1.7));
+        ellFill(g, Math.round(mx), Math.round(my), 42 + k * 5, 7, '#eef4ff');
+      }
+      g.restore();
     }
     // 修复后的瀑布：从上游溪流顺滑跌落，直接砸入水潭中央并溅起水花与涟漪！
     const fx = m.fallX;
@@ -2625,6 +2688,34 @@ const Game = {
       }
       case 'peer': {
         if (typeof Coop !== 'undefined') Coop.drawPeer(g, o.peer, t);
+        break;
+      }
+      case 'torii': {
+        if (Art.torii) Art.drawSpr(g, Art.torii, o.x, o.y);
+        break;
+      }
+      case 'waterTorii': {
+        // 雾之星湖水中鸟居：水面红影涟漪 + 典雅朱红鸟居
+        g.save();
+        g.globalAlpha = 0.26;
+        const rip = Math.round(Math.sin(t * 2.4) * 1.5);
+        R(g, o.x - 21 + rip, o.y + 1, 5, 11, '#d23244');
+        R(g, o.x + 14 - rip, o.y + 1, 5, 11, '#d23244');
+        R(g, o.x - 24 - rip, o.y + 8, 46, 3, '#d23244');
+        g.restore();
+        if (Art.waterTorii) Art.drawSpr(g, Art.waterTorii, o.x, o.y);
+        break;
+      }
+      case 'bamboo': {
+        const sp = Art.bamboos && Art.bamboos[o.var % Art.bamboos.length];
+        if (sp) {
+          const sw = Math.sin(t * 1.7 + (o.sway || 0)) * 0.7;
+          g.save();
+          g.translate(o.x, o.y);
+          g.transform(1, 0, sw * 0.025, 1, 0, 0);
+          Art.drawSpr(g, sp, 0, 0);
+          g.restore();
+        }
         break;
       }
       case 'ghost': {

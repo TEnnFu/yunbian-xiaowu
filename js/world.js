@@ -92,9 +92,15 @@ World.buildOutdoor = function (seasonIdx = 0) {
     [[768, 622], [512, 622]],                // 主南大道西通玻璃花房
     [[768, 1226], [944, 1226]],              // 海滨大道东通海风咖啡馆
     [[1288, 424], [1392, 424], [1392, 356]], // 东樱花林通山丘天文台
-    [[1288, 574], [1418, 574]],              // 东樱花林东通月影瞭望塔（幽灵娘夜访地标！）
+    [[1392, 344], [1392, 246], [1324, 246]], // 魔法森林北径通古老符文石阵
+    [[1288, 574], [1418, 574]],              // 东樱花林东通彼岸花径 & 月影瞭望塔
     [[884, 774], [986, 774]],                // 星湖西大道通湖心飞檐凉亭
     [[768, 732], [618, 732]],                // 南大道西通林间绘马风铃祈愿架
+    // 东方幻想乡风情四大新参道与林径：
+    [[216, 322], [216, 206]],                // 博丽风：三重朱红鸟居石参道直通云边绯樱神社！
+    [[216, 224], [278, 224]],                // 神社手水舍小径
+    [[320, 1080], [496, 1080], [496, 940], [618, 940], [768, 940]], // 迷途竹林蜿蜒石灯径
+    [[496, 1054], [528, 1054]],              // 竹林永夜月见亭小径
   ];
   const pathD = (x, y) => {
     let d = 1e9;
@@ -319,6 +325,60 @@ World.buildOutdoor = function (seasonIdx = 0) {
   );
   m.lights.push({ x: 1392, y: 462, r: 64, c: 'warm' });
 
+  // ===== 东方幻想乡灵感 · 6 大诗意新地标与风物（100% 纯代码像素绘制！） =====
+  // 7) 博丽风 · 云边绯樱神社本殿 + 三重朱红大鸟居参道 + 手水舍（西北圣域高地 216,174）
+  m.shrine = addLandmark('shrine', 216, 174,
+    [[10, 8], [11, 8], [12, 8], [13, 8], [14, 8], [15, 8], [16, 8],
+     [10, 9], [11, 9], [12, 9], [13, 9], [14, 9], [15, 9], [16, 9],
+     [10, 10], [11, 10], [12, 10], [13, 10], [14, 10], [15, 10], [16, 10]],
+    { x: 180, y: 156, w: 72, h: 44, label: '参拜绯樱神社（赛钱箱 10G）', action: 'shrineOffer' },
+    { x: 216, y: 152, r: 92, c: 'warm' }
+  );
+  for (const ty of [298, 250]) {
+    addObj({ type: 'torii', x: 216, y: ty }, 12);
+    // 仅设鸟居左右两根柱脚碰撞，正中通道完全敞开，小人可从朱红鸟居下穿行！
+    setSolid(11, Math.floor((ty - 4) / TILE));
+    setSolid(15, Math.floor((ty - 4) / TILE));
+  }
+  addObj({ type: 'spr', spr: Art.waterBasin, x: 278, y: 224 }, 16);
+  setSolid(17, 13);
+  m.interact.push({ x: 260, y: 206, w: 36, h: 32, label: '净手 · 神社手水舍', action: 'waterBasin' });
+
+  // 8) 雾之星湖 · 水中朱红大鸟居（矗立于星湖碧波之中，晨雾与夜灯相映！）
+  addObj({ type: 'waterTorii', x: 1238, y: 796 }, 0);
+  m.lights.push({ x: 1238, y: 774, r: 72, c: 'warm' });
+
+  // 9) 迷途竹林 · 永夜月见竹亭（西南翠竹林深处 528,1036）
+  m.bambooGazebo = addLandmark('bambooGazebo', 528, 1036,
+    [[31, 62], [32, 62], [33, 62], [34, 62], [31, 63], [32, 63], [33, 63], [34, 63], [31, 64], [32, 64], [33, 64], [34, 64]],
+    { x: 492, y: 1018, w: 72, h: 44, label: '歇脚 · 迷途竹林永夜亭', action: 'bambooGazebo' },
+    { x: 528, y: 998, r: 84, c: 'warm' }
+  );
+
+  // 10) 魔法森林 · 星辉古老符文石（东北樱林天文台以北 1324,246）
+  addObj({ type: 'spr', spr: Art.runeStone, x: 1324, y: 246 }, 18);
+  setSolid(82, 14);
+  m.interact.push({ x: 1304, y: 226, w: 40, h: 34, label: '触碰魔法森林符文石 ✦', action: 'magicRune' });
+  m.lights.push({ x: 1324, y: 234, r: 76, c: 'crystal' });
+
+  // 幻想乡石灯笼点缀（神社前 / 迷途竹林小径 / 彼岸花瞭望塔入口 / 人间之里广场角）
+  const warmStoneLanterns = [
+    [170, 206], [262, 206],           // 绯樱神社双石灯
+    [472, 1058], [584, 962], [656, 918], [398, 1062], // 迷途竹林石灯笼
+    [644, 314], [904, 314],           // 人间之里广场入口双石灯
+  ];
+  for (const [lx, ly] of warmStoneLanterns) {
+    addObj({ type: 'spr', spr: Art.stoneLanternWarm, x: lx, y: ly }, 10);
+    setSolid(Math.floor(lx / TILE), Math.floor((ly - 3) / TILE));
+    m.lights.push({ x: lx, y: ly - 18, r: 54, c: 'warm' });
+  }
+  // 彼岸花径 · 通往月影瞭望塔的幽蓝古石灯笼！
+  for (const [lx, ly] of [[1328, 554], [1328, 594]]) {
+    addObj({ type: 'spr', spr: Art.stoneLanternCyan, x: lx, y: ly }, 10);
+    setSolid(Math.floor(lx / TILE), Math.floor((ly - 3) / TILE));
+    m.lights.push({ x: lx, y: ly - 18, r: 56, c: 'aqua' });
+  }
+
   // 幽灵娘「幽璃」实体（仅夜晚 19:30 ~ 05:00 浮现在月影瞭望塔下，由 Game.updateGhost 驱动胆小逃跑与3次熟络演出！）
   m.ghost = {
     type: 'ghost', id: 'ghost',
@@ -350,11 +410,11 @@ World.buildOutdoor = function (seasonIdx = 0) {
   // ===== 指路木牌（全部立在路边草地，不挡路） =====
   const signs = [
     [402, 304, '【云边小田】\n用锄头翻土 → 撒下作物或鲜花种子 → 每天浇水。\n去东边动物小村找绒绒买卖种子与鲜花，找笨笨升级工具可以一次耕浇九宫格！'],
-    [252, 304, '← 【浪漫花海】\n薰衣草、粉玫瑰、大风车、许愿池和双人秋千都在西边哦。'],
+    [252, 304, '↑ 【云边绯樱神社】三重朱红鸟居参道\n← 【浪漫花海 & 太阳花田】风车、许愿池、双人秋千与迷途竹林都在西边哦。'],
     [594, 304, '→ 【动物小村 & 北山矿洞】\n绒绒住花房、绵绵住木作坊、笨笨住铁匠屋、阿柴住湖畔渔屋。\n沿着广场东边小路往北就能直达【云边矿洞】采矿！'],
-    [1168, 960, '【星湖观景台】\n坐在长椅上，可以看见远处的雪山、瀑布和整片星湖。\n——四季都有不同的风景。'],
-    [738, 1216, '↓ 【星海海岸】\n正南木栈桥：看浩瀚银河与南面星海\n← 西边栈桥：面向西方海面，看最美落日晚霞\n→ 东边咖啡馆、海滩篝火、灯塔与东海海岬：守候海上晨曦！'],
-    [1316, 558, '→ 【月影瞭望塔】\n白天可登塔远眺山谷与星湖。\n※ 传闻每晚 19:30 之后，塔下会出现胆小的冰蓝灯笼幽灵娘……前三次靠近她会吓跑，请温柔地多遇见她几次吧 👻'],
+    [1168, 960, '【雾之星湖观景台】\n坐在长椅上，可以看见远处的雪山、瀑布、湖中朱红鸟居与整片雾之星湖。\n——四季都有不同的风景。'],
+    [738, 1216, '↓ 【星海海岸】\n正南木栈桥：看浩瀚银河与南面星海\n← 迷途竹林 & 西海晚霞栈桥\n→ 东边咖啡馆、海滩篝火、灯塔与东海海岬：守候海上晨曦！'],
+    [1316, 558, '→ 【彼岸花径 · 月影瞭望塔】\n↑ 【魔法森林】发光巨蘑菇与星辉符文石\n※ 传闻每晚 19:30 之后，瞭望塔下会出现胆小的冰蓝灯笼幽灵娘……前三次靠近她会吓跑，请温柔地多遇见她几次吧 👻'],
   ];
   for (const [x, y, text] of signs) {
     addObj({ type: 'sign', spr: Art.sign, x, y }, 10);
@@ -401,6 +461,10 @@ World.buildOutdoor = function (seasonIdx = 0) {
     if (Math.abs(x - 512) < 68 && Math.abs(y - 608) < 58) return false;
     if (Math.abs(x - 944) < 62 && Math.abs(y - 1212) < 56) return false;
     if (Math.abs(x - 1392) < 62 && Math.abs(y - 344) < 62) return false;
+    if (Math.abs(x - 1418) < 68 && Math.abs(y - 560) < 70) return false;
+    if (Math.abs(x - 216) < 76 && y > 105 && y < 312) return false;       // 绯樱神社与鸟居参道净空
+    if (Math.abs(x - 528) < 58 && Math.abs(y - 1036) < 56) return false;  // 迷途竹林永夜亭净空
+    if (Math.abs(x - 1324) < 42 && Math.abs(y - 246) < 42) return false;  // 魔法森林符文石净空
     if (Math.abs(x - 986) < 54 && Math.abs(y - 758) < 52) return false;
     if (Math.abs(x - 1216) < 60 && Math.abs(y - 968) < 38) return false;
     if (Math.abs(x - 1288) < 30 && y > 630 && y < 760) return false;
@@ -432,10 +496,34 @@ World.buildOutdoor = function (seasonIdx = 0) {
   for (const [x, y] of [[78, 386], [276, 404], [76, 560], [362, 608], [84, 760], [372, 810], [108, 924], [326, 932]]) {
     if (isFree(x, y, 12, true)) addNode({ type: 'tree', kind: 'cherry', var: Math.floor(rnd() * 4), x, y, sway: rnd() * 6 }, 16, 6);
   }
-  // 东岸樱花林
+  // 东岸樱花林 + 魔法森林发光巨蘑菇群（芙蕾雅领地！）
   for (let k = 0; k < 160; k++) {
     const x = 1190 + rnd() * 310, y = 150 + rnd() * 480;
     if (isFree(x, y, 19)) addNode({ type: 'tree', kind: 'cherry', var: Math.floor(rnd() * 4), x: Math.round(x), y: Math.round(y), sway: rnd() * 6 }, 16, 6);
+  }
+  const magicShroomSpots = [
+    [1258, 224], [1296, 206], [1356, 222], [1448, 244], [1468, 304],
+    [1318, 298], [1252, 344], [1338, 384], [1468, 410], [1438, 466],
+    [1240, 476], [1346, 492], [1282, 268], [1368, 286],
+  ];
+  magicShroomSpots.forEach(([mx, my], idx) => {
+    if (isFree(mx, my, 10)) {
+      const spr = Art.magicShrooms[idx % Art.magicShrooms.length];
+      addObj({ type: 'spr', spr, x: mx, y: my }, 12);
+      setSolid(Math.floor(mx / TILE), Math.floor((my - 3) / TILE));
+      if (idx % 2 === 0) m.lights.push({ x: mx, y: my - 12, r: 42, c: idx % 4 === 0 ? 'crystal' : 'aqua' });
+    }
+  });
+
+  // 西南「迷途竹林」茂密摇曳翠竹丛（纯粹东方幻想乡翠竹林，绝不混入杂树！）
+  const inBambooZone = (x, y) => x >= 375 && x <= 695 && y >= 835 && y <= 1185;
+  for (let k = 0; k < 220 && objs.filter(o => o.type === 'bamboo').length < 36; k++) {
+    const x = 384 + rnd() * 304, y = 845 + rnd() * 332;
+    if (isFree(x, y, 17, true)) {
+      const bx = Math.round(x), by = Math.round(y);
+      addObj({ type: 'bamboo', var: Math.floor(rnd() * 3), x: bx, y: by, sway: rnd() * 6 }, 15);
+      setSolid(Math.floor(bx / TILE), Math.floor((by - 3) / TILE));
+    }
   }
   // 湖南岸樱花
   for (const [x, y] of [[1130, 950], [1310, 956], [1040, 990]]) if (isFree(x, y, 10)) addNode({ type: 'tree', kind: 'cherry', var: Math.floor(rnd() * 4), x, y, sway: rnd() * 6 }, 14, 6);
@@ -450,6 +538,7 @@ World.buildOutdoor = function (seasonIdx = 0) {
   }
   for (let k = 0; k < 760 && objs.filter(o => o.type === 'tree' && !o.bg).length < 168; k++) {
     const x = 44 + rnd() * (PW - 88), y = 145 + rnd() * (1180 - 145);
+    if (inBambooZone(x, y)) continue;
     if (isFree(x, y, 22)) {
       const kind = rnd() < 0.20 ? 'pine' : rnd() < 0.22 ? 'cherry' : 'oak';
       addNode({ type: 'tree', kind, var: Math.floor(rnd() * 4), x: Math.round(x), y: Math.round(y), sway: rnd() * 6 }, 16, 6);
@@ -458,6 +547,7 @@ World.buildOutdoor = function (seasonIdx = 0) {
   // 灌木、零星天然山石、树桩（不再随处乱堆矿石）
   for (let k = 0; k < 310; k++) {
     const x = 40 + rnd() * (PW - 80), y = 140 + rnd() * (1200 - 140);
+    if (inBambooZone(x, y)) continue;
     if (!isFree(x, y, 13)) continue;
     const r = rnd();
     if (r < 0.56) addNode({ type: 'bush', var: Math.floor(rnd() * 4), x: Math.round(x), y: Math.round(y) }, 11, 2, 0);
@@ -619,6 +709,42 @@ World.bakeOutdoorGround = function (m, seasonIdx = 0) {
       P(g, jx - 1, jy, fc[0]); P(g, jx + 1, jy, fc[0]); P(g, jx, jy - 1, fc[0]); P(g, jx, jy + 1, fc[0]);
       P(g, jx, jy, fc[1]);
     }
+  }
+  // 幻想乡风情地表点缀 1：太阳花田（风车北西向阳灿烂金色向日葵！）
+  if (S.id !== 'winter') {
+    for (let sy = 382; sy <= 532; sy += 9) {
+      for (let sx = 54; sx <= 192; sx += 9) {
+        const jx = sx + Math.floor((U.hash2(sx, sy) - 0.5) * 4);
+        const jy = sy + Math.floor((U.hash2(sy, sx) - 0.5) * 4);
+        if (!isGrass(jx, jy) || Math.hypot(jx - 118, jy - 438) < 38) continue;
+        if (U.hash2(sx * 5, sy * 3) > 0.62) continue;
+        R(g, jx, jy, 1, 3, '#3c8a44'); P(g, jx - 1, jy + 1, '#5cb454');
+        P(g, jx - 1, jy - 2, '#ffd438'); P(g, jx + 1, jy - 2, '#ffd438');
+        P(g, jx, jy - 3, '#ffea68'); P(g, jx, jy - 1, '#f4a828');
+        P(g, jx, jy - 2, '#6a3e24');
+      }
+    }
+  }
+  // 幻想乡风情地表点缀 2：彼岸花径（通往月影瞭望塔的绯红彼岸花丛！）
+  for (let k = 0; k < 120; k++) {
+    const hx = 1304 + Math.floor(rnd() * 172);
+    const hy = 528 + Math.floor(rnd() * 92);
+    if (!isGrass(hx, hy)) continue;
+    P(g, hx, hy + 1, '#3b6a46');
+    P(g, hx, hy, '#e42848'); P(g, hx - 1, hy - 1, '#ff4866'); P(g, hx + 1, hy - 1, '#ff4866'); P(g, hx, hy - 2, '#ff8ca0');
+  }
+  // 幻想乡风情地表点缀 3：迷途竹林翡翠苔藓落竹叶 + 魔法森林星尘小菌斑！
+  for (let k = 0; k < 240; k++) {
+    const bx = 382 + Math.floor(rnd() * 310), by = 842 + Math.floor(rnd() * 340);
+    if (!isGrass(bx, by)) continue;
+    R(g, bx, by, 3, 1, S.id === 'winter' ? '#a6c4c0' : '#4a8e58');
+    P(g, bx + 2, by + 1, S.id === 'winter' ? '#d8eef4' : '#7ac874');
+  }
+  for (let k = 0; k < 110; k++) {
+    const mx = 1220 + Math.floor(rnd() * 270), my = 152 + Math.floor(rnd() * 340);
+    if (!isGrass(mx, my)) continue;
+    P(g, mx, my, k % 2 ? '#c496ff' : '#7ae8ff');
+    P(g, mx + 1, my, '#ffffff');
   }
   for (let cl = 0; cl < 90; cl++) {
     const cx = 40 + rnd() * (PW - 80), cy = 120 + rnd() * (PH - 160);

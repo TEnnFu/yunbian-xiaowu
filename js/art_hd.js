@@ -1209,6 +1209,207 @@ ArtHD.makeWatchtower = function (winter) {
   return o;
 };
 
+// 2h) 博丽风 · 云边绯樱神社本殿（2x Hi-Bit 124×104 逻辑像素：典雅飞檐大社 + 粗草注连绳与纸垂 + 赛钱箱 + 挂红提灯！）
+ArtHD.makeShrine = function (winter) {
+  const W = 248, H = 208, c = U.canvas(W, H), g = c.ctx;
+  const cx = 124;
+  // 1) 青石台基与正中三阶石梯
+  R(g, 28, 162, 192, 34, '#7d7588'); R(g, 28, 162, 192, 6, '#aba3b8');
+  for (let x = 36; x < 216; x += 22) R(g, x, 168, 2, 26, '#5c5468');
+  R(g, 28, 180, 192, 2, '#5c5468');
+  // 正中石阶
+  for (let s = 0; s < 3; s++) {
+    R(g, 92 - s * 4, 164 + s * 11, 64 + s * 8, 9, s % 2 ? '#c2bacb' : '#b2a9bc');
+    R(g, 92 - s * 4, 173 + s * 11, 64 + s * 8, 2, '#6b6276');
+  }
+
+  // 2) 白墙朱柱社殿主体 + 木质回廊栏杆
+  R(g, 38, 96, 172, 68, '#f6efe4'); R(g, 38, 96, 172, 8, '#dfd3c4');
+  // 社殿木质格扇推门（左右）与正中神龛
+  for (const gx of [52, 164]) {
+    R(g, gx, 110, 32, 46, '#9a603a'); R(g, gx + 2, 112, 28, 42, '#f8f2e6');
+    for (let lx = gx + 8; lx < gx + 30; lx += 7) R(g, lx, 112, 2, 42, '#8a5232');
+    for (let ly = 120; ly < 154; ly += 10) R(g, gx + 2, ly, 28, 2, '#8a5232');
+  }
+  // 正中幽深神殿门与挂金摇铃
+  R(g, 96, 106, 56, 56, '#4c343e'); R(g, 100, 110, 48, 50, '#6a4242');
+  R(g, 122, 104, 4, 16, '#e6dcd2'); // 白铃绳
+  ellFill(g, 124, 116, 7, 6, '#e8b434'); ellFill(g, 123, 115, 4, 3.5, '#ffe888');
+  R(g, 120, 122, 8, 12, '#d8384c'); // 红白粗铃绪
+  // 朱红立柱与回廊红栏杆
+  for (const px of [38, 88, 154, 202]) {
+    R(g, px, 94, 8, 70, '#c83446'); R(g, px, 94, 3, 70, '#ee5a6c'); R(g, px + 6, 94, 2, 70, '#881c2c');
+  }
+  R(g, 34, 148, 58, 5, '#c83446'); R(g, 156, 148, 58, 5, '#c83446');
+  for (let rx = 42; rx < 88; rx += 10) R(g, rx, 153, 4, 10, '#a62638');
+  for (let rx = 162; rx < 208; rx += 10) R(g, rx, 153, 4, 10, '#a62638');
+
+  // 正中木质赛钱箱（经典博丽神社木格纹！）
+  R(g, 102, 146, 44, 22, '#9a603a'); R(g, 100, 142, 48, 6, '#c88c58');
+  for (let sx = 106; sx <= 142; sx += 6) R(g, sx, 144, 3, 2, '#4a2c1e');
+  R(g, 112, 152, 24, 10, '#f6ebd4'); R(g, 116, 154, 16, 6, '#7a482c');
+
+  // 檐下粗草注连绳 & 四枚白色之字纸垂 + 左右红色提灯！
+  for (let x = 90; x <= 158; x++) {
+    const sag = Math.round(Math.sin(((x - 90) / 68) * Math.PI) * 7);
+    const thick = 5 + Math.round(Math.sin(((x - 90) / 68) * Math.PI) * 4);
+    R(g, x, 96 + sag, 1, thick, x % 4 < 2 ? '#e4c274' : '#c69c4c');
+  }
+  for (const sx of [98, 114, 134, 150]) {
+    R(g, sx, 106, 4, 4, '#ffffff'); R(g, sx + 2, 110, 4, 4, '#eef0fa'); R(g, sx, 114, 4, 4, '#ffffff');
+  }
+  for (const lx of [58, 182]) {
+    R(g, lx + 3, 96, 2, 8, '#3b2834');
+    ellFill(g, lx + 4, 110, 6, 8, '#e84052');
+    ellFill(g, lx + 4, 110, 3.5, 5, '#ff9884');
+    R(g, lx + 1, 102, 6, 2, '#3b2834'); R(g, lx + 1, 118, 6, 2, '#3b2834');
+  }
+
+  // 3) 宏伟日式飞檐入母屋青黛瓦屋顶 + 金饰千木与鲣木！
+  const rD = winter ? '#7c9cb8' : '#383a58';
+  const rM = winter ? '#bcd6ee' : '#52567c';
+  const rH = winter ? '#f2f9ff' : '#767ca6';
+  for (let y = 0; y < 62; y++) {
+    const curve = Math.round(y * 1.62 + (y * y) * 0.0045);
+    const hw = Math.min(118, 18 + curve);
+    const col = y % 7 < 2 ? rD : y % 7 < 5 ? rM : rH;
+    R(g, cx - hw, 34 + y, hw * 2, 1, col);
+    if (y % 6 === 0) for (let vx = cx - hw + 8; vx < cx + hw - 8; vx += 14) P(g, vx, 34 + y, rD);
+  }
+  // 上翘朱红檐缘与金色鬼瓦
+  R(g, 8, 92, 232, 7, '#a82638'); R(g, 10, 90, 228, 3, winter ? '#ffffff' : '#f2c858');
+  R(g, cx - 44, 30, 88, 7, '#2d2e46'); R(g, cx - 42, 32, 84, 3, '#f2c858');
+  // 交叉千木（神社标志性双角）
+  for (let i = 0; i < 20; i++) {
+    R(g, 80 - i, 30 - i, 5, 3, '#e8c474');
+    R(g, 164 + i, 30 - i, 5, 3, '#e8c474');
+  }
+  // 屋脊三枚金色鲣木
+  for (const kx of [102, 124, 146]) R(g, kx - 5, 24, 10, 6, '#ffd662');
+
+  const o = ArtHD.outline(c, '#2d2034');
+  o.ax = 63; o.ay = 100;
+  o.lights = [
+    { x: -34, y: -46, w: 6, h: 8, round: true, col: '#ff9c6e' },
+    { x: 28, y: -46, w: 6, h: 8, round: true, col: '#ff9c6e' },
+    { x: -5, y: -40, w: 10, h: 8, col: '#ffe296' },
+  ];
+  return o;
+};
+
+// 2i) 迷途竹林 · 永夜月见竹亭（2x Hi-Bit 84×84 逻辑像素：翠竹碧瓦圆月亭 + 满月纸灯笼 + 玉兔石雕！）
+ArtHD.makeBambooGazebo = function (winter) {
+  const W = 168, H = 168, c = U.canvas(W, H), g = c.ctx;
+  const cx = 84;
+  // 木质八角底座与双阶
+  R(g, 24, 134, 120, 22, '#7e583c'); R(g, 24, 134, 120, 5, '#c69462');
+  R(g, 58, 152, 52, 8, '#a8784e');
+  // 翠竹支柱与栏杆
+  for (const px of [30, 52, 108, 130]) {
+    R(g, px, 72, 7, 64, '#4c8e52'); R(g, px, 72, 2, 64, '#86cc78');
+    for (let ny = 84; ny < 130; ny += 16) R(g, px, ny, 7, 2, '#2d5c36');
+  }
+  R(g, 30, 118, 28, 4, '#6aa866'); R(g, 110, 118, 28, 4, '#6aa866');
+  // 中央低茶几 + 发光满月纸灯笼 + 小白玉兔！
+  R(g, 66, 122, 36, 10, '#8a5838'); R(g, 64, 118, 40, 5, '#c88e58');
+  R(g, 76, 114, 6, 4, '#eef8f0'); R(g, 86, 114, 6, 4, '#eef8f0'); // 茶杯
+  R(g, cx - 1, 68, 2, 12, '#4a3846');
+  ellFill(g, cx, 88, 10, 10, '#fff2b0'); ellFill(g, cx, 88, 7, 7, '#fffce0');
+  // 亭畔小白玉兔装饰
+  ellFill(g, 46, 128, 5, 4, '#ffffff'); R(g, 44, 120, 2, 5, '#ffffff'); R(g, 47, 120, 2, 5, '#ffffff'); P(g, 48, 127, '#ff6884');
+  // 碧绿琉璃曲檐竹瓦屋顶
+  const tD = winter ? '#7e9eb8' : '#265c4a';
+  const tM = winter ? '#bad6ec' : '#3c8668';
+  const tH = winter ? '#f2faff' : '#6cc096';
+  for (let y = 0; y < 52; y++) {
+    const hw = Math.min(78, 10 + Math.round(y * 1.38));
+    R(g, cx - hw, 20 + y, hw * 2, 1, y % 6 < 2 ? tD : y % 6 < 4 ? tM : tH);
+  }
+  R(g, 8, 70, 152, 6, '#284a3c'); R(g, 10, 68, 148, 3, winter ? '#ffffff' : '#ffd872');
+  ellFill(g, cx, 16, 6, 6, '#ffe478');
+  const o = ArtHD.outline(c, '#282436');
+  o.ax = 43; o.ay = 81;
+  o.lights = [{ x: -5, y: -42, w: 10, h: 10, round: true, col: '#fff0a4' }];
+  return o;
+};
+
+// 2j) 迷途竹林 · 摇曳翠竹丛（2x Hi-Bit 32×56 逻辑像素，3 种形态！）
+ArtHD.makeBamboo = function (variant, winter) {
+  const W = 64, H = 112, c = U.canvas(W, H), g = c.ctx;
+  const rnd = U.rng(8800 + variant * 131);
+  const stalks = variant === 0 ? [18, 32, 46] : variant === 1 ? [14, 28, 42, 52] : [20, 36, 48];
+  const sD = winter ? '#4c7672' : '#286442';
+  const sM = winter ? '#72a498' : '#469c5a';
+  const sL = winter ? '#b6dcd0' : '#82d87c';
+  for (let idx = 0; idx < stalks.length; idx++) {
+    const bx = stalks[idx];
+    const lean = (idx - 1) * 0.08 + (rnd() - 0.5) * 0.06;
+    const h = 76 + Math.floor(rnd() * 24);
+    for (let y = 0; y < h; y++) {
+      const py = 104 - y;
+      const px = Math.round(bx + y * lean);
+      R(g, px - 2, py, 5, 1, sM);
+      P(g, px - 2, py, sL);
+      P(g, px + 2, py, sD);
+      if (y > 6 && y % 15 === 0) {
+        R(g, px - 3, py, 7, 2, sD);
+        R(g, px - 2, py - 1, 5, 1, winter ? '#e8f6ff' : '#b8f09c');
+      }
+    }
+    // 顶部与中段纤细竹叶簇
+    const topX = Math.round(bx + h * lean), topY = 104 - h;
+    for (let l = 0; l < 11; l++) {
+      const lx = topX + Math.round((rnd() - 0.5) * 26);
+      const ly = topY + Math.round(rnd() * 34);
+      const dir = lx < topX ? -1 : 1;
+      const col = l % 3 === 0 ? sL : l % 3 === 1 ? sM : sD;
+      R(g, lx, ly, 7, 2, col);
+      R(g, lx + dir * 4, ly + 2, 5, 2, col);
+      if (winter && l < 4) R(g, lx + 1, ly - 1, 4, 1, '#eef8ff');
+    }
+  }
+  const o = ArtHD.outline(c, '#233230');
+  o.ax = 16; o.ay = 53;
+  return o;
+};
+
+// 2k) 幻想乡标志 · 朱红大鸟居（可从正下方穿过！陆地参道 / 雾之星湖水中两用！）
+ArtHD.makeTorii = function (inWater, winter) {
+  const W = 120, H = 128, c = U.canvas(W, H), g = c.ctx;
+  const rD = '#8e1c2c', rM = '#d23244', rH = '#f45e6e', blk = '#2d2434';
+  // 左右粗红柱（中心留出宽阔通道 28..92 -> 32px 逻辑宽度，小人丝滑穿行！）
+  for (const px of [20, 90]) {
+    R(g, px, 32, 10, 88, rM); R(g, px, 32, 3, 88, rH); R(g, px + 7, 32, 3, 88, rD);
+    // 柱底黑石基座（水中鸟居带白浪圈！）
+    if (inWater) {
+      ellFill(g, px + 5, 118, 12, 4, 'rgba(235,252,255,0.85)');
+      ellFill(g, px + 5, 119, 8, 2.5, '#72c8e8');
+    } else {
+      R(g, px - 2, 108, 14, 12, blk); R(g, px, 110, 10, 8, '#4e4658');
+    }
+  }
+  // 下横梁（贯）
+  R(g, 10, 44, 100, 8, rM); R(g, 10, 44, 100, 2, rH); R(g, 10, 50, 100, 2, rD);
+  // 中央黑金扁额
+  R(g, 53, 28, 14, 18, blk); R(g, 55, 30, 10, 14, '#3e324a'); R(g, 58, 33, 4, 8, '#ffd454');
+  // 顶部双层反翘笠木
+  R(g, 6, 22, 108, 9, rM); R(g, 6, 28, 108, 3, rD);
+  R(g, 2, 16, 116, 7, blk);
+  R(g, 0, 12, 10, 6, blk); R(g, 110, 12, 10, 6, blk);
+  if (winter) R(g, 4, 14, 112, 3, '#eef8ff');
+  // 注连绳与白色纸垂
+  for (let x = 32; x <= 88; x++) {
+    const sag = Math.round(Math.sin(((x - 32) / 56) * Math.PI) * 5);
+    R(g, x, 52 + sag, 1, 3, x % 3 ? '#e4c274' : '#c69848');
+  }
+  for (const sx of [40, 58, 76]) {
+    R(g, sx, 58, 3, 4, '#ffffff'); R(g, sx + 2, 62, 3, 4, '#e8ecf8');
+  }
+  const o = ArtHD.outline(c, '#2d2034');
+  o.ax = 31; o.ay = 61;
+  return o;
+};
+
 // 注入并串联进 Art / ArtContent 的季节切换（全自动无缝升级！）
 ArtHD.applySeason = function (idx) {
   const s = SEASONS[idx % 4];
@@ -1224,6 +1425,11 @@ ArtHD.applySeason = function (idx) {
       lakePavilion: this.makeLakePavilion(winter),
       lighthouse:   this.makeLighthouse(winter),
       watchtower:   this.makeWatchtower(winter),
+      shrine:       this.makeShrine(winter),
+      bambooGazebo: this.makeBambooGazebo(winter),
+      torii:        this.makeTorii(false, winter),
+      waterTorii:   this.makeTorii(true, winter),
+      bamboos:      [0, 1, 2].map(v => this.makeBamboo(v, winter)),
     };
     // 四季高精树冠（秋日丰富红枫 + 橙枫 + 金黄银杏三树种！）
     const oakPals = s.id === 'autumn'
@@ -1248,6 +1454,11 @@ ArtHD.applySeason = function (idx) {
   Art.lakePavilion = B.lakePavilion;
   Art.lighthouse = B.lighthouse;
   Art.watchtower = B.watchtower;
+  Art.shrine = B.shrine;
+  Art.bambooGazebo = B.bambooGazebo;
+  Art.torii = B.torii;
+  Art.waterTorii = B.waterTorii;
+  Art.bamboos = B.bamboos;
   Art.trees.pine = B.pines;
   if (B.oaks) Art.trees.oak = B.oaks; // 冬天保留原有写实光秃枯枝树！
   Art.trees.cherry = B.cherries;

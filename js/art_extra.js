@@ -48,6 +48,7 @@ ArtExtra.makeWinterOak = function (seed) {
   return o;
 };
 
+
 ArtExtra.makePlumTree = function (seed) {
   const rnd = U.rng(seed * 6131 + 5);
   const W = 42, H = 52, c = U.canvas(W, H), g = c.ctx;
@@ -84,6 +85,7 @@ ArtExtra.makePlumTree = function (seed) {
   return o;
 };
 
+
 ArtExtra.makeWinterPine = function (seed) {
   const W = 30, H = 52, c = U.canvas(W, H), g = c.ctx;
   R(g, 13, 40, 4, 10, '#6b4532'); R(g, 13, 40, 1, 10, '#8f624a'); R(g, 15, 40, 2, 10, '#4e3124');
@@ -114,6 +116,7 @@ ArtExtra.makeWinterPine = function (seed) {
   return o;
 };
 
+
 ArtExtra.makeWinterBush = function (seed, berries) {
   const rnd = U.rng(seed * 89 + 17);
   const W = 20, H = 15, c = U.canvas(W, H), g = c.ctx;
@@ -137,6 +140,7 @@ ArtExtra.makeWinterBush = function (seed, berries) {
   o.ax = 11; o.ay = 14;
   return o;
 };
+
 
 Art.setSeason = function (idx) {
   const S = SEASONS[idx % 4];
@@ -221,6 +225,7 @@ ArtExtra.makeOre = function (kind, seed) {
   return o;
 };
 
+
 // ------------------- 花海浪漫景观 -------------------
 ArtExtra.makeArchway = function () {
   const W = 44, H = 44, c = U.canvas(W, H), g = c.ctx;
@@ -249,6 +254,7 @@ ArtExtra.makeArchway = function () {
   return o;
 };
 
+
 ArtExtra.makeSwing = function () {
   const W = 40, H = 38, c = U.canvas(W, H), g = c.ctx;
   // A型木架
@@ -273,6 +279,7 @@ ArtExtra.makeSwing = function () {
   o.ax = 21; o.ay = 38;
   return o;
 };
+
 
 ArtExtra.makeWishingWell = function () {
   const W = 28, H = 34, c = U.canvas(W, H), g = c.ctx;
@@ -300,6 +307,7 @@ ArtExtra.makeWishingWell = function () {
   o.ax = 15; o.ay = 34;
   return o;
 };
+
 
 // ------------------- 宏伟花海大风车（68x106） -------------------
 ArtExtra.makeWindmill = function (winter) {
@@ -359,6 +367,7 @@ ArtExtra.makeWindmill = function (winter) {
   ];
   return o;
 };
+
 
 // ------------------- 4 座动物 NPC 专属特色小屋 -------------------
 ArtExtra.makeAnimalHouse = function (kind, winter) {
@@ -448,6 +457,7 @@ ArtExtra.makeAnimalHouse = function (kind, winter) {
   return o;
 };
 
+
 // ------------------- 北山矿洞入口 -------------------
 ArtExtra.makeMineEntrance = function (winter) {
   const W = 56, H = 46, c = U.canvas(W, H), g = c.ctx;
@@ -475,6 +485,7 @@ ArtExtra.makeMineEntrance = function (winter) {
   o.ax = 29; o.ay = 45;
   return o;
 };
+
 
 // ------------------- 宏伟海边红白大灯塔（74x154 · 含守塔人小屋侧翼、环廊与高亮旋转灯室！） -------------------
 ArtExtra.makeLighthouse = function (winter) {
@@ -544,6 +555,7 @@ ArtExtra.makeLighthouse = function (winter) {
   return o;
 };
 
+
 ArtExtra.makeBeachUmbrella = function () {
   const W = 38, H = 36, c = U.canvas(W, H), g = c.ctx;
   // 沙滩野餐毯
@@ -570,6 +582,7 @@ ArtExtra.makeBeachUmbrella = function () {
   return o;
 };
 
+
 // 面朝南方的双人观海长椅（靠背在北侧上方，座椅板朝南面朝大海，不再反着！）
 ArtExtra.makeBenchSouth = function () {
   const W = 32, H = 18, c = U.canvas(W, H), g = c.ctx;
@@ -588,6 +601,7 @@ ArtExtra.makeBenchSouth = function () {
   o.ax = 17; o.ay = 17;
   return o;
 };
+
 
 // 东望晨曦 / 西望晚霞 侧向双人观海木长椅
 ArtExtra.makeBenchSide = function (faceEast) {
@@ -609,6 +623,7 @@ ArtExtra.makeBenchSide = function (faceEast) {
   o.ax = 9; o.ay = 29;
   return o;
 };
+
 
 // ------------------- 动物集市摊位（保留兼容） -------------------
 ArtExtra.makeStall = function (colA, colB, kind) {
@@ -655,6 +670,7 @@ ArtExtra.makeStall = function (colA, colB, kind) {
   return o;
 };
 
+
 // ------------------- 秘洞水晶台 & 荧光蘑菇 -------------------
 ArtExtra.makeCrystalAltar = function () {
   const W = 32, H = 36, c = U.canvas(W, H), g = c.ctx;
@@ -684,6 +700,7 @@ ArtExtra.makeCrystalAltar = function () {
   return o;
 };
 
+
 ArtExtra.makeGlowShroom = function (col) {
   const c = U.canvas(12, 12), g = c.ctx;
   R(g, 5, 6, 2, 5, '#e8e4f6');
@@ -693,6 +710,7 @@ ArtExtra.makeGlowShroom = function (col) {
   o.ax = 7; o.ay = 12;
   return o;
 };
+
 
 // ------------------- 7 位精致二次元像素 NPC（20×34，与半身像/全景立绘 1:1 严格统一！） -------------------
 ArtExtra.makeNPC = function (species) {
@@ -1425,6 +1443,7 @@ ArtExtra.makeEmaRack = function () {
   return o;
 };
 
+
 ArtExtra.makeDriftBottle = function () {
   const W = 18, H = 14, c = U.canvas(W, H), g = c.ctx;
   // 海沙微影
@@ -1438,6 +1457,7 @@ ArtExtra.makeDriftBottle = function () {
   o.ax = 10; o.ay = 12;
   return o;
 };
+
 
 ArtExtra.makeBeachCampfire = function (lit) {
   const W = 28, H = 24, c = U.canvas(W, H), g = c.ctx;
@@ -1464,6 +1484,72 @@ ArtExtra.makeBeachCampfire = function (lit) {
   o.ax = 15; o.ay = 20;
   return o;
 };
+
+// ------------------- 东方幻想乡风小景物（石灯笼 / 手水舍 / 魔法发光大蘑菇 / 星辉符文石） -------------------
+ArtExtra.makeStoneLantern = function (cyan) {
+  const W = 18, H = 30, c = U.canvas(W, H), g = c.ctx;
+  // 底座与石柱
+  R(g, 3, 25, 12, 4, '#888092'); R(g, 5, 23, 8, 2, '#a8a0b2');
+  R(g, 7, 14, 4, 10, '#968ea0'); R(g, 7, 14, 1, 10, '#bcb4c6');
+  // 火袋（暖黄 / 幽蓝）
+  R(g, 4, 8, 10, 6, '#7a7286');
+  R(g, 6, 9, 6, 4, cyan ? '#92ecff' : '#ffe48a');
+  P(g, 8, 10, '#ffffff'); P(g, 9, 10, '#ffffff');
+  // 笠顶与宝珠
+  R(g, 2, 6, 14, 2, '#9c94a6'); R(g, 4, 4, 10, 2, '#b4acb8'); R(g, 7, 2, 4, 2, '#888092');
+  // 苔藓点缀
+  P(g, 4, 26, '#589854'); P(g, 12, 6, '#589854');
+  const o = outlined(c);
+  o.ax = 10; o.ay = 29;
+  return o;
+};
+
+ArtExtra.makeWaterBasin = function () {
+  const W = 28, H = 26, c = U.canvas(W, H), g = c.ctx;
+  // 小木檐亭架
+  R(g, 2, 2, 24, 3, '#8a5436'); R(g, 4, 1, 20, 2, '#b87c4e');
+  R(g, 4, 5, 2, 18, '#8a5436'); R(g, 22, 5, 2, 18, '#8a5436');
+  // 青石水钵与清泉
+  R(g, 7, 14, 14, 9, '#888292'); R(g, 8, 13, 12, 2, '#b2acb8');
+  R(g, 9, 14, 10, 3, '#68c8ee'); P(g, 11, 14, '#e6fbff');
+  // 翠竹引水管与小水柱 + 竹勺
+  R(g, 17, 10, 6, 2, '#5ca85a'); R(g, 17, 12, 1, 3, '#c8f6ff');
+  R(g, 9, 12, 7, 1, '#c89c58'); R(g, 14, 11, 2, 2, '#e6c078');
+  const o = outlined(c);
+  o.ax = 15; o.ay = 25;
+  return o;
+};
+
+ArtExtra.makeMagicShroom = function (pal) {
+  const W = 24, H = 26, c = U.canvas(W, H), g = c.ctx;
+  // 主大发光蘑菇 + 旁边一颗迷你小蘑菇（魔法森林风！）
+  R(g, 9, 14, 6, 10, '#f4ecdc'); R(g, 9, 14, 2, 10, '#ffffff'); R(g, 13, 14, 2, 10, '#d2c2b4');
+  ellFill(g, 12, 10, 9.5, 6, pal[0]);
+  ellFill(g, 12, 9, 7.5, 4.5, pal[1]);
+  // 发光斑点
+  R(g, 7, 8, 2, 2, pal[2]); R(g, 13, 6, 3, 2, pal[2]); R(g, 16, 10, 2, 2, pal[2]); P(g, 10, 11, pal[2]);
+  // 小副蘑菇
+  R(g, 4, 20, 3, 4, '#f4ecdc'); ellFill(g, 5.5, 19, 3.8, 2.5, pal[1]); P(g, 5, 18, pal[2]);
+  const o = outlined(c, '#2d2040');
+  o.ax = 13; o.ay = 25;
+  return o;
+};
+
+ArtExtra.makeRuneStone = function () {
+  const W = 22, H = 30, c = U.canvas(W, H), g = c.ctx;
+  ellFill(g, 11, 25, 8, 3, '#645c76');
+  R(g, 5, 8, 12, 18, '#746c88'); R(g, 7, 4, 8, 4, '#8e86a4'); R(g, 6, 8, 2, 16, '#9c94b4');
+  // 发光魔力符文刻印
+  P(g, 11, 9, '#b8f0ff'); R(g, 9, 11, 5, 1, '#98d8ff');
+  P(g, 11, 12, '#d8b4ff'); P(g, 10, 14, '#98d8ff'); P(g, 12, 14, '#98d8ff');
+  R(g, 9, 16, 5, 1, '#b8f0ff'); P(g, 11, 18, '#ffffff');
+  // 根部苔藓
+  R(g, 5, 24, 4, 2, '#4a8e58'); R(g, 14, 23, 3, 2, '#4a8e58');
+  const o = outlined(c, '#241c34');
+  o.ax = 12; o.ay = 28;
+  return o;
+};
+
 
 Art.getToolIcon = function (toolId, tier = 0) {
   const key = toolId + '_' + tier;
@@ -1524,6 +1610,15 @@ ArtExtra.init = function () {
   Art.driftBottle = ArtExtra.makeDriftBottle();
   Art.beachCampfireLit = ArtExtra.makeBeachCampfire(true);
   Art.beachCampfireOff = ArtExtra.makeBeachCampfire(false);
+  Art.stoneLanternWarm = ArtExtra.makeStoneLantern(false);
+  Art.stoneLanternCyan = ArtExtra.makeStoneLantern(true);
+  Art.waterBasin = ArtExtra.makeWaterBasin();
+  Art.magicShrooms = [
+    ArtExtra.makeMagicShroom(['#7c4ce0', '#b480ff', '#fff0ff']),
+    ArtExtra.makeMagicShroom(['#2e98c8', '#68dcf8', '#e8ffff']),
+    ArtExtra.makeMagicShroom(['#d64c82', '#ff8cb4', '#fff0f6']),
+  ];
+  Art.runeStone = ArtExtra.makeRuneStone();
   // 补齐新图标
   for (const k of ['axe', 'pickaxe', 'wood', 'hardwood', 'stone', 'copper_ore', 'iron_ore', 'gold_ore', 'crystal', 'fertilizer', 'coin',
     'turnip', 'melon', 'sweet_potato', 'tulip', 'daisy', 'rose', 'lavender', 'hydrangea', 'snowdrop',
