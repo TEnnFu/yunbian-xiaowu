@@ -72,7 +72,9 @@ const fmtTime = s => (!isFinite(s) || s < 0) ? '0:00' : Math.floor(s / 60) + ':'
 // =====================================================
 const Music = {
   audio: null, list: [], idx: -1, url: null, mode: 'loop', ducked: false,
+  _pendingSync: null, _sendingKeys: new Set(), _unlockPending: null,
   colors: ['#e2577a', '#5d82c6', '#3a9a6a', '#d9a441', '#8a5ac8', '#e07a2c', '#3aa6b0'],
+  trackKey(rec) { return rec ? `${rec.name}_${rec.blob ? rec.blob.size : 0}` : ''; },
   init() {
     this.audio = document.getElementById('bgm');
     this.audio.volume = (typeof AudioMixer !== 'undefined') ? AudioMixer.gain('music') : (Save.data.settings.volume ?? 0.7);
@@ -80,6 +82,92 @@ const Music = {
     this.audio.addEventListener('ended', () => this.onEnded());
     this.audio.addEventListener('play', () => { UI.updateMusic(); if (typeof BGM !== 'undefined') BGM.sync(); });
     this.audio.addEventListener('pause', () => { UI.updateMusic(); if (typeof BGM !== 'undefined') BGM.sync(); });
+    const resumePending = () => {
+      if (this._unlockPending) {
+        const fn = this._unlockPending; this._unlockPending = null;
+        fn();
+      }
+    };
+    document.addEventListener('touchstart', resumePending, { passive: true });
+    document.addEventListener('mousedown', resumePending, { passive: true });
+  },
+  broadcastState(action, silentJoin = false) {
+    if (typeof Coop === 'undefined' || Coop.mode !== 'online') return;
+    const rec = this.current;
+    if (!rec && action !== 'pause') return;
+    Coop.send({
+      type: 'music_sync', id: Coop.myId, name: (Save.data && Save.data.name) || '小伙伴',
+      action, songName: rec ? rec.name : '', songKey: this.trackKey(rec),
+      size: rec && rec.blob ? rec.blob.size : 0, mime: rec ? (rec.type || 'audio/mpeg') : '',
+      t: this.audio ? (this.audio.currentTime || 0) : 0,
+      paused: this.audio ? !!this.audio.paused : false,
+      ts: Date.now(), silentJoin,
+    });
+  },
+  async applyRemote(msg) {
+    if (!msg) return;
+    const who = msg.name || '小伙伴';
+    if (msg.action === 'pause') {
+      if (this.playing) this.pause(true);
+      return;
+    }
+    if (msg.action === 'seek') {
+      if (this.audio && this.current && (this.trackKey(this.current) === msg.songKey || this.current.name === msg.songName)) {
+        if (Math.abs((this.audio.currentTime || 0) - (msg.t || 0)) > 1.2) {
+          try { this.audio.currentTime = msg.t || 0; } catch (e) {}
+        }
+      }
+      return;
+    }
+    if (msg.action === 'play') {
+      const idx = this.list.findIndex(r => this.trackKey(r) === msg.songKey || r.name === msg.songName);
+      if (idx >= 0) {
+        this._pendingSync = null;
+        const targetT = Math.max(0, (msg.t || 0) + (msg.ts ? Math.min(3, (Date.now() - msg.ts) / 1000) : 0));
+        this.play(idx, true, targetT, who);
+        if (!msg.silentJoin) UI.toast(`💿 已同步与 ${who} 一起听「${msg.songName}」♪`, 3000);
+        return;
+      }
+      if (msg.size > 0 && msg.size <= 12 * 1024 * 1024) {
+        this._pendingSync = msg;
+        UI.toast(`💿 ${who} 正在播放「${msg.songName}」，正在同步传输唱片…`, 3200);
+        if (typeof Coop !== 'undefined') Coop.send({ type: 'music_req', id: Coop.myId, songKey: msg.songKey, songName: msg.songName });
+      } else {
+        UI.toast(`💿 ${who} 正在播放「${msg.songName}」（文件大于 12MB，两人导入同名歌曲即可同步播放）`, 4200);
+      }
+    }
+  },
+  async handleRemoteReq(msg) {
+    if (!msg || typeof Coop === 'undefined' || Coop.mode !== 'online') return;
+    const rec = this.list.find(r => this.trackKey(r) === msg.songKey || r.name === msg.songName);
+    if (!rec || !rec.blob) return;
+    const key = this.trackKey(rec);
+    if (this._sendingKeys.has(key)) return;
+    this._sendingKeys.add(key);
+    try {
+      UI.toast(`♪ 正在把「${rec.name}」同步传给 TA 一起听…`, 2600);
+      await Coop.sendBlobChunked('song', key, rec.name, rec.type || 'audio/mpeg', rec.blob, {
+        t: this.audio ? (this.audio.currentTime || 0) : 0,
+        paused: this.audio ? !!this.audio.paused : false,
+        ts: Date.now(),
+      });
+    } finally {
+      this._sendingKeys.delete(key);
+    }
+  },
+  async onRemoteBlob(key, name, mime, blob, fromName, extra) {
+    let idx = this.list.findIndex(r => this.trackKey(r) === key || r.name === name);
+    if (idx < 0) {
+      const rec = { id: uid('song'), kind: 'song', name, type: mime || 'audio/mpeg', blob, created: Date.now() };
+      try { await DB.put(rec); } catch (e) {}
+      this.list.push(rec);
+      idx = this.list.length - 1;
+    }
+    const ref = this._pendingSync || extra || {};
+    this._pendingSync = null;
+    const targetT = Math.max(0, (ref.t || 0) + (ref.ts ? Math.min(8, (Date.now() - ref.ts) / 1000) : 0));
+    this.play(idx, true, targetT, fromName);
+    UI.toast(`💿 收到 ${fromName} 的唱片「${name}」，已同步开播 ♪`, 3400);
   },
   async load() { this.list = await DB.list('song'); },
   get playing() { return this.audio && !this.audio.paused && !!this.audio.src; },
@@ -96,7 +184,7 @@ const Music = {
     if (n) UI.toast(`唱片架上多了 ${n} 张唱片 ♪`);
     return n;
   },
-  play(i) {
+  play(i, fromRemote = false, seekSec = null, remoteName = '') {
     if (!this.list.length) return;
     this.ducked = false;
     if (i === undefined) i = this.idx >= 0 ? this.idx : 0;
@@ -107,10 +195,33 @@ const Music = {
       this.audio.src = this.url;
       this.idx = i;
     }
-    this.audio.play().catch(() => UI.toast('这首歌无法播放（格式不支持？）'));
+    const applySeek = () => {
+      if (seekSec !== null && isFinite(seekSec) && seekSec > 0.5) {
+        try { this.audio.currentTime = Math.min(seekSec, Math.max(0, (this.audio.duration || seekSec) - 1)); } catch (e) {}
+      }
+    };
+    if (this.audio.readyState >= 1) applySeek();
+    else this.audio.addEventListener('loadedmetadata', applySeek, { once: true });
+
+    const p = this.audio.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        if (fromRemote) {
+          this._unlockPending = () => { applySeek(); this.audio.play().catch(() => {}); };
+          UI.toast(`💿 ${remoteName || 'TA'} 正在放歌「${this.list[i].name}」，轻点一下屏幕即可同步开声 ♪`, 4200);
+        } else {
+          UI.toast('这首歌无法播放（格式不支持？）');
+        }
+      });
+    }
     UI.updateMusic(); Closeup.refreshMusic();
+    if (!fromRemote) this.broadcastState('play');
   },
-  pause() { this.audio.pause(); UI.updateMusic(); Closeup.refreshMusic(); },
+  pause(fromRemote = false) {
+    this.audio.pause();
+    UI.updateMusic(); Closeup.refreshMusic();
+    if (!fromRemote) this.broadcastState('pause');
+  },
   toggle() { if (this.playing) this.pause(); else this.play(); },
   next() {
     if (!this.list.length) return;
@@ -183,15 +294,62 @@ const Photos = {
   },
   async addFiles(files) {
     let n = 0;
+    const added = [];
     for (const f of files) {
       if (!/^image\//.test(f.type)) continue;
       const blob = await this.shrink(f);
       const rec = { id: uid('photo'), kind: 'photo', name: f.name, blob, caption: '', created: Date.now() + n, order: Date.now() + n };
       try { await DB.put(rec); } catch (e) { UI.toast('保存失败：存储空间不足？'); continue; }
-      this.list.push(rec); n++;
+      this.list.push(rec); added.push(rec); n++;
     }
-    if (n) { UI.toast(`挂上了 ${n} 张照片 ✿`); await this.refreshThumbs(); }
+    if (n) {
+      UI.toast(`挂上了 ${n} 张照片 ✿`);
+      await this.refreshThumbs();
+      // 联机状态下自动把压缩后的高清照片同步挂到 TA 的小屋照片墙！
+      if (typeof Coop !== 'undefined' && Coop.mode === 'online') {
+        for (const rec of added) {
+          this.makeShareBlob(rec.blob).then(sb => {
+            if (sb) Coop.sendBlobChunked('photo', rec.id, rec.name, 'image/jpeg', sb, { caption: rec.caption || '' });
+          });
+        }
+      }
+    }
     return n;
+  },
+  async makeShareBlob(blob) {
+    try {
+      const url = URL.createObjectURL(blob);
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const m = Math.max(im.naturalWidth, im.naturalHeight);
+      const k = Math.min(1, 1280 / m);
+      const c = U.canvas(Math.max(1, Math.round(im.naturalWidth * k)), Math.max(1, Math.round(im.naturalHeight * k)));
+      c.ctx.imageSmoothingEnabled = true; c.ctx.imageSmoothingQuality = 'high';
+      c.ctx.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      return await new Promise(res => c.toBlob(b => res(b || blob), 'image/jpeg', 0.8));
+    } catch (e) { return blob; }
+  },
+  async onRemoteBlob(key, name, blob, fromName, extra) {
+    if (this.list.some(r => r.shareKey === key)) return;
+    const rec = { id: uid('photo'), shareKey: key, kind: 'photo', name, blob, caption: (extra && extra.caption) || '', created: Date.now(), order: Date.now() };
+    try { await DB.put(rec); } catch (e) {}
+    this.list.push(rec);
+    await this.refreshThumbs();
+    if (typeof Closeup !== 'undefined' && Closeup.kind === 'photo') {
+      this.idx = this.list.length - 1;
+      Closeup.loadPhoto();
+    }
+    UI.toast(`📷 ${fromName} 往照片墙挂上了一张新照片 ♥`, 3400);
+  },
+  async applyRemoteCaption(msg) {
+    const rec = this.list.find(r => r.id === msg.photoKey || r.shareKey === msg.photoKey || r.name === msg.name);
+    if (!rec) return;
+    rec.caption = msg.caption || '';
+    try { await DB.put(rec); } catch (e) {}
+    if (typeof Closeup !== 'undefined' && Closeup.kind === 'photo' && this.list[this.idx] === rec) {
+      const inp = document.getElementById('ph-cap');
+      if (inp) inp.value = rec.caption;
+    }
   },
   async remove(i) {
     const rec = this.list[i]; if (!rec) return;
@@ -204,6 +362,9 @@ const Photos = {
     const rec = this.list[i]; if (!rec) return;
     rec.caption = text;
     await DB.put(rec);
+    if (typeof Coop !== 'undefined' && Coop.mode === 'online') {
+      Coop.send({ type: 'photo_cap', id: Coop.myId, photoKey: rec.shareKey || rec.id, name: rec.name, caption: text });
+    }
   },
   async refreshThumbs() {
     this.thumbs = [];
@@ -230,8 +391,72 @@ const Photos = {
 // =====================================================
 const TV = {
   list: [], current: null, url: null, el: null, kind: null,
-  bgMode: false, muffled: false, tainted: false, _baseVol: 1, _notifiedBg: false,
+  bgMode: false, muffled: false, tainted: false, _baseVol: 1, _notifiedBg: false, _remoteLockUntil: 0,
   pxW: 34, pxH: 15, lowW: 17, lowH: 8,
+  broadcast(action, extra = {}) {
+    if (typeof Coop === 'undefined' || Coop.mode !== 'online') return;
+    if (performance.now() < this._remoteLockUntil) return;
+    Coop.send(Object.assign({
+      type: 'tv_sync', id: Coop.myId, name: (Save.data && Save.data.name) || '小伙伴',
+      action, ts: Date.now(),
+    }, extra));
+  },
+  applyRemote(msg) {
+    if (!msg) return;
+    const who = msg.name || '小伙伴';
+    this._remoteLockUntil = performance.now() + 900;
+    if (msg.action === 'stop') {
+      if (this.playing) {
+        this.stop(true);
+        UI.toast(`📺 ${who} 关掉了电视`, 2200);
+      }
+      return;
+    }
+    if (msg.action === 'pause' || msg.action === 'resume' || msg.action === 'seek') {
+      if (this.el && this.el.tagName === 'VIDEO') {
+        const targetT = Math.max(0, (msg.t || 0) + (msg.action === 'resume' && msg.ts ? Math.min(2, (Date.now() - msg.ts) / 1000) : 0));
+        if (Math.abs((this.el.currentTime || 0) - targetT) > 1.2) {
+          try { this.el.currentTime = targetT; } catch (e) {}
+        }
+        if (msg.action === 'pause') this.el.pause();
+        else if (msg.action === 'resume') this.el.play().catch(() => {});
+        if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV();
+      }
+      return;
+    }
+    if (msg.action === 'local') {
+      // 若双方恰好都有同名本地视频则自动同步播放，否则温馨提示！
+      const same = this.list.find(x => x.local && x.title === msg.title);
+      if (same) {
+        this.playEntry(same, true);
+        UI.toast(`📺 同步播放同名本地视频「${msg.title}」~`, 3000);
+      } else {
+        UI.toast(`📺 ${who} 正在看本地视频「${msg.title || '本地影片'}」（粘贴 B站/网络视频链接即可双端自动同步一起看哦~）`, 4200);
+      }
+      return;
+    }
+    if (msg.action === 'play' && msg.url) {
+      // 如果已在播同一个直链视频，直接对齐进度与播放状态
+      if (this.playing && this.current && this.current.url === msg.url && this.el && this.el.tagName === 'VIDEO') {
+        const targetT = Math.max(0, (msg.t || 0) + (msg.ts ? Math.min(2.5, (Date.now() - msg.ts) / 1000) : 0));
+        if (Math.abs((this.el.currentTime || 0) - targetT) > 1.2) {
+          try { this.el.currentTime = targetT; } catch (e) {}
+        }
+        if (msg.paused) this.el.pause();
+        else this.el.play().catch(() => {});
+        return;
+      }
+      const p = this.parse(msg.url);
+      if (p.error) return;
+      let e = this.list.find(x => x.url === msg.url);
+      if (!e) { e = { id: uid('tv'), title: msg.title || p.title || '视频', url: msg.url }; this.list.unshift(e); this.saveList(); }
+      const urlInp = document.getElementById('tv-url');
+      if (urlInp) urlInp.value = msg.url;
+      this.mount(p, e, true, msg.t || 0, !!msg.paused, who);
+      if (Closeup.kind === 'tv') Closeup.refreshTV();
+      if (!msg.silentJoin) UI.toast(`📺 已同步 ${who} 的电视画面「${e.title}」一起看 ♥`, 3600);
+    }
+  },
   pxCanvas: null, lowCanvas: null, _sampleAcc: 0,
   light: {
     cur: [130, 185, 245], left: [120, 175, 240], center: [140, 195, 250], right: [120, 175, 240],
@@ -264,23 +489,23 @@ const TV = {
     if (/^https?:\/\//i.test(s)) return { type: 'auto', src: s, title: s.replace(/^https?:\/\//, '').slice(0, 30) };
     return { error: '这好像不是一个视频链接哦' };
   },
-  async playEntry(entry) {
+  async playEntry(entry, fromRemote = false) {
     if (entry.local) {
       const rec = await DB.get(entry.id);
       if (!rec) { UI.toast('找不到这个本地视频了'); return; }
-      this.playBlob(rec.blob, entry);
+      this.playBlob(rec.blob, entry, fromRemote);
       return;
     }
     const p = this.parse(entry.url);
     if (p.error) { UI.toast(p.error); return; }
-    this.mount(p, entry);
+    this.mount(p, entry, fromRemote);
   },
-  playBlob(blob, entry) {
-    this.stop();
+  playBlob(blob, entry, fromRemote = false) {
+    this.stop(true);
     this.url = URL.createObjectURL(blob);
-    this.mount({ type: 'video', src: this.url }, entry);
+    this.mount({ type: 'video', src: this.url }, entry, fromRemote);
   },
-  mount(p, entry) {
+  mount(p, entry, fromRemote = false, startT = 0, startPaused = false, remoteName = '') {
     const box = document.getElementById('cu-media');
     if (!entry.local) { this.stopEl(); }
     box.innerHTML = '';
@@ -298,12 +523,35 @@ const TV = {
     } else {
       el = document.createElement('video');
       if (!p.src.startsWith('blob:')) el.crossOrigin = 'anonymous';
-      el.src = p.src; el.controls = true; el.autoplay = true; el.playsInline = true; el.loop = true;
+      el.src = p.src; el.controls = true; el.autoplay = !startPaused; el.playsInline = true; el.loop = true;
       this.kind = 'video';
-      el.addEventListener('play', () => { if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV(); if (typeof BGM !== 'undefined') BGM.sync(); });
-      el.addEventListener('pause', () => { if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV(); if (typeof BGM !== 'undefined') BGM.sync(); });
+      el.addEventListener('loadedmetadata', () => {
+        if (startT > 0.5) { try { el.currentTime = startT; } catch (e) {} }
+        if (!startPaused) {
+          const pr = el.play();
+          if (pr && pr.catch) pr.catch(() => {
+            if (fromRemote) {
+              Music._unlockPending = () => el.play().catch(() => {});
+              UI.toast(`📺 ${remoteName || 'TA'} 正在电视上播放「${entry.title}」，轻点一下屏幕即可同步开声观看！`, 4200);
+            }
+          });
+        }
+      }, { once: true });
+      el.addEventListener('play', () => {
+        if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV();
+        if (typeof BGM !== 'undefined') BGM.sync();
+        this.broadcast('resume', { t: el.currentTime || 0 });
+      });
+      el.addEventListener('pause', () => {
+        if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV();
+        if (typeof BGM !== 'undefined') BGM.sync();
+        this.broadcast('pause', { t: el.currentTime || 0 });
+      });
+      el.addEventListener('seeked', () => {
+        this.broadcast('seek', { t: el.currentTime || 0 });
+      });
       el.addEventListener('volumechange', () => { if (!this.muffled) this._baseVol = el.volume; });
-      if (p.type === 'auto') el.onerror = () => { this.mount({ type: 'iframe', src: p.src }, entry); };
+      if (p.type === 'auto') el.onerror = () => { this.mount({ type: 'iframe', src: p.src }, entry, true); };
       else el.onerror = () => {
         // 若匿名 CORS 请求失败，退回无 crossOrigin 尝试播放（仍支持低像素画布呈现！）
         if (el.crossOrigin) {
@@ -324,6 +572,10 @@ const TV = {
     if (h) h.classList.add('hidden');
     if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV();
     if (typeof BGM !== 'undefined') BGM.sync();
+    if (!fromRemote) {
+      if (entry.local) this.broadcast('local', { title: entry.title || '本地视频' });
+      else if (entry.url) this.broadcast('play', { url: entry.url, title: entry.title || p.title || '视频', t: 0, paused: false });
+    }
   },
   setBackgroundMode(bg) {
     this.bgMode = !!bg;
@@ -370,7 +622,8 @@ const TV = {
     if (box) { box.innerHTML = ''; box.className = 'inactive'; }
     this.el = null; this.kind = null; this.tainted = false;
   },
-  stop() {
+  stop(fromRemote = false) {
+    const wasPlaying = this.playing;
     this.stopEl();
     if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
     this.current = null;
@@ -380,6 +633,7 @@ const TV = {
     if (typeof UI !== 'undefined' && UI.updateTV) UI.updateTV();
     if (typeof BGM !== 'undefined') BGM.sync();
     if (Closeup.kind === 'tv') Closeup.refreshTV();
+    if (!fromRemote && wasPlaying) this.broadcast('stop');
   },
   get playing() { return !!this.el; },
   get paused() { return !!(this.el && this.el.tagName === 'VIDEO' && this.el.paused); },
@@ -633,7 +887,12 @@ const Closeup = {
     $('mu-prev').onclick = () => Music.prev();
     $('mu-mode').onclick = () => Music.cycleMode();
     $('mu-vol').oninput = e => Music.setVolume(+e.target.value);
-    $('mu-bar-wrap').onclick = e => { const a = Music.audio; if (!a.duration) return; const r = e.currentTarget.getBoundingClientRect(); a.currentTime = (e.clientX - r.left) / r.width * a.duration; };
+    $('mu-bar-wrap').onclick = e => {
+      const a = Music.audio; if (!a.duration) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      a.currentTime = (e.clientX - r.left) / r.width * a.duration;
+      Music.broadcastState('seek');
+    };
     // 照片
     $('ph-add').onclick = async () => { const fs = await pickFiles('image/*', true); if (fs.length && await Photos.addFiles(fs)) { Photos.idx = Photos.list.length - 1; this.loadPhoto(); } };
     $('ph-prev').onclick = () => this.stepPhoto(-1);

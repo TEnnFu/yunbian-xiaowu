@@ -17,6 +17,7 @@ const Coop = {
   _lastSentSig: '',
   _pingTimer: null,
   _topic: '',
+  _rxChunks: {},
   statusText: '单人模式',
 
   // 免费公共 WSS 云中继列表（EMQX 国内高速直连优先，HiveMQ 自动备用，零部署/不用同一 WiFi/不用内网穿透！）
@@ -461,6 +462,8 @@ const Coop = {
           appearance: Save.data.appearance || Art.defaultAppearance(),
           scene: Game.map.name, x: Game.player.x, y: Game.player.y, dir: Game.player.dir, sit: Game.player.sit || null,
         });
+        // 后进房同步：若这边正在看电视或放唱片，延迟 400ms 自动把当前播放内容同步给刚进来的 TA！
+        setTimeout(() => this.syncCurrentMediaToRoom(), 400);
         if (UI.refreshCoopModal) UI.refreshCoopModal();
       }
       if (msg.name) peer.name = msg.name;
@@ -496,8 +499,103 @@ const Coop = {
     } else if (msg.type === 'lights') {
       Save.data.roomState.lightsOn = !!msg.on;
       if (Closeup.kind === 'tv') Closeup.updateTVLightBtn();
+    } else if (msg.type === 'tv_sync') {
+      if (typeof TV !== 'undefined' && TV.applyRemote) TV.applyRemote(msg);
+    } else if (msg.type === 'music_sync') {
+      if (typeof Music !== 'undefined' && Music.applyRemote) Music.applyRemote(msg);
+    } else if (msg.type === 'music_req') {
+      if (typeof Music !== 'undefined' && Music.handleRemoteReq) Music.handleRemoteReq(msg);
+    } else if (msg.type === 'photo_cap') {
+      if (typeof Photos !== 'undefined' && Photos.applyRemoteCaption) Photos.applyRemoteCaption(msg);
+    } else if (msg.type === 'media_chunk') {
+      this._onMediaChunk(msg);
     } else if (msg.type === 'tv' && msg.url) {
-      UI.toast(`📺 ${msg.name || '小伙伴'} 分享了视频，打开电视就能一起看~`, 3500);
+      if (typeof TV !== 'undefined' && TV.applyRemote) TV.applyRemote({ action: 'play', url: msg.url, title: msg.title, name: msg.name });
+    }
+  },
+
+  // ---------- 情侣同看电视 / 同听唱片 / 共享照片墙同步工具 ----------
+  syncCurrentMediaToRoom() {
+    if (this.mode !== 'online') return;
+    if (typeof TV !== 'undefined' && TV.playing && TV.current && !TV.current.local && TV.current.url) {
+      const t = (TV.el && TV.el.tagName === 'VIDEO') ? (TV.el.currentTime || 0) : 0;
+      this.send({
+        type: 'tv_sync', id: this.myId, name: Save.data.name || '小伙伴',
+        action: 'play', url: TV.current.url, title: TV.current.title || '视频',
+        t, paused: TV.paused, ts: Date.now(), silentJoin: true,
+      });
+    }
+    if (typeof Music !== 'undefined' && Music.playing && Music.current) {
+      Music.broadcastState('play', true);
+    }
+  },
+
+  async sendBlobChunked(kind, key, name, mime, blob, extra = {}) {
+    if (this.mode !== 'online' || !blob) return false;
+    const maxBytes = kind === 'song' ? 12 * 1024 * 1024 : 3 * 1024 * 1024;
+    if (blob.size > maxBytes) return false;
+    const ab = await blob.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    // 转为 Base64 并按 18KB 分片温柔节流发送，兼容公共 WSS 中继与自建 WS 服务器
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    const b64 = btoa(bin);
+    const chunkSize = 18000;
+    const total = Math.max(1, Math.ceil(b64.length / chunkSize));
+    for (let idx = 0; idx < total; idx++) {
+      if (this.mode !== 'online' || !this.ws || this.ws.readyState !== 1) return false;
+      this.send({
+        type: 'media_chunk', id: this.myId, fromName: Save.data.name || '小伙伴',
+        kind, key, name, mime: mime || blob.type || 'application/octet-stream',
+        idx, total, data: b64.slice(idx * chunkSize, (idx + 1) * chunkSize),
+        extra: idx === 0 ? extra : undefined,
+      });
+      if (total > 1) await new Promise(r => setTimeout(r, this.transport === 'cloud' ? 45 : 15));
+    }
+    return true;
+  },
+
+  async _onMediaChunk(msg) {
+    if (!msg || !msg.key || typeof msg.idx !== 'number' || !msg.total) return;
+    let slot = this._rxChunks[msg.key];
+    if (!slot) {
+      slot = {
+        kind: msg.kind, key: msg.key, name: msg.name, mime: msg.mime,
+        total: msg.total, parts: new Array(msg.total), got: 0,
+        fromName: msg.fromName || '小伙伴', extra: msg.extra || {},
+        lastPct: 0, ts: Date.now(),
+      };
+      this._rxChunks[msg.key] = slot;
+    }
+    if (msg.extra) Object.assign(slot.extra, msg.extra);
+    if (!slot.parts[msg.idx]) {
+      slot.parts[msg.idx] = msg.data;
+      slot.got++;
+      slot.ts = Date.now();
+    }
+    const pct = Math.floor((slot.got / slot.total) * 100);
+    if (slot.total >= 6 && pct - slot.lastPct >= 34 && pct < 100) {
+      slot.lastPct = pct;
+      UI.toast(`♪ 正在同步接收 ${slot.fromName} 的${slot.kind === 'song' ? '歌曲' : '照片'}「${slot.name}」(${pct}%)…`, 1600);
+    }
+    if (slot.got < slot.total) return;
+    delete this._rxChunks[msg.key];
+    try {
+      const b64 = slot.parts.join('');
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const blob = new Blob([u8], { type: slot.mime });
+      if (slot.kind === 'song' && typeof Music !== 'undefined' && Music.onRemoteBlob) {
+        await Music.onRemoteBlob(slot.key, slot.name, slot.mime, blob, slot.fromName, slot.extra);
+      } else if (slot.kind === 'photo' && typeof Photos !== 'undefined' && Photos.onRemoteBlob) {
+        await Photos.onRemoteBlob(slot.key, slot.name, blob, slot.fromName, slot.extra);
+      }
+    } catch (e) {
+      console.warn('media_chunk decode failed', e);
     }
   },
 
