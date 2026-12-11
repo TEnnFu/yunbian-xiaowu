@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云边小屋</title>
+<link rel="stylesheet" href="css/style.css?v=17">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="ui" class="hide">
+  <div id="hud-time" class="panel">
+    <div id="hud-dial"><i></i></div>
+    <div class="hud-info">
+      <div id="hud-day">🌸春 第1天 · 周一</div>
+      <div id="hud-clock">☀ 上午 06:30</div>
+    </div>
+    <div id="hud-coins" title="金币">260 G</div>
+  </div>
+  <div id="hud-right">
+    <div id="hud-tv" class="panel hidden">
+      <span class="tv-dot"></span><span id="ht-name">电视播放中</span>
+      <button id="ht-play" class="mini" title="暂停 / 继续">⏸</button><button id="ht-stop" class="mini" title="关闭电视">⏻</button>
+    </div>
+    <div id="hud-music" class="panel hidden">
+      <span class="note">♪</span><span id="hm-name">唱片机</span>
+      <button id="hm-play" class="mini">▶</button><button id="hm-next" class="mini">⏭</button>
+    </div>
+    <button id="btn-coop" class="btn icon" title="双人同游 / 联机房间">💕</button>
+    <button id="btn-audio" class="btn icon" title="音量控制面板 (BGM / 环境音 / 音效 / 唱片 / 电视)">🔊</button>
+    <button id="btn-vista" class="btn icon" title="切换视野尺度 (Z：近景 / 开阔 / 宏大俯瞰)">🔭</button>
+    <button id="btn-map" class="btn icon" title="地图 (Tab)">🗺</button>
+    <button id="btn-bag" class="btn icon" title="背包 (B)">🎒</button>
+    <button id="btn-help" class="btn icon" title="操作说明 (H)">？</button>
+    <button id="btn-menu" class="btn icon" title="菜单 (Esc)">☰</button>
+  </div>
+  <div id="hotbar-name"></div>
+  <div id="hotbar" class="panel"></div>
+  <div id="prompt" class="hidden"></div>
+</div>
+
+<!-- 高清原生 DPI 世界聊天气泡 & 名牌层（彻底告别低分辨率模糊与夜色变暗！） -->
+<div id="world-bubbles" class="hidden"></div>
+
+<!-- 快捷气泡聊天 & 预制颜文字栏（世界漫步与全景观景皆可按 T 打开） -->
+<div id="chat-bar" class="panel hidden">
+  <div id="chat-kaomoji">
+    <button class="kao-btn star" data-kao="Ciallo～(∠・ω< )⌒★">Ciallo～(∠・ω&lt; )⌒★</button>
+    <button class="kao-btn" data-kao="(つ✧ω✧)つ 抱抱">(つ✧ω✧)つ 抱抱</button>
+    <button class="kao-btn" data-kao="(⁄ ⁄•⁄ω⁄•⁄ ⁄) 贴贴">(⁄ ⁄•⁄ω⁄•⁄ ⁄) 贴贴</button>
+    <button class="kao-btn" data-kao="(๑•̀ㅂ•́)و✧">(๑•̀ㅂ•́)و✧</button>
+    <button class="kao-btn" data-kao="(｡♥‿♥｡)">(｡♥‿♥｡)</button>
+    <button class="kao-btn" data-kao="(*≧ω≦) 耶~">(*≧ω≦) 耶~</button>
+    <button class="kao-btn" data-kao="(｡•́︿•̀｡) 想你了">(｡•́︿•̀｡) 想你了</button>
+    <button class="kao-btn" data-kao="(๑˃ᴗ˂)ﻭ 晚安">(๑˃ᴗ˂)ﻭ 晚安</button>
+  </div>
+  <div class="chat-input-row">
+    <input id="chat-input" maxlength="48" placeholder="说点什么，或点上方颜文字一键发送…（回车发送，Esc 关闭）">
+    <button class="btn" id="chat-send">发送</button>
+    <button class="btn alt chat-em" data-em="heart" title="贴贴">♥</button>
+    <button class="btn alt chat-em" data-em="hug" title="抱抱">🫂</button>
+    <button class="btn alt chat-em" data-em="flower" title="送花">🌸</button>
+  </div>
+</div>
+
+<!-- 对话（带精美像素半身像立绘） -->
+<div id="dialog" class="panel hidden">
+  <div id="dlg-portrait-wrap" class="hidden"><img id="dlg-portrait" alt=""></div>
+  <div id="dlg-name" class="hidden"></div>
+  <div id="dlg-text"></div>
+  <div id="dlg-choices"></div>
+  <div id="dlg-hint">▼ 按 E / 空格 继续</div>
+</div>
+
+<!-- 特殊羁绊事件 · 全身全景像素立绘剧场 (Event CG) -->
+<div id="event-cg" class="hidden">
+  <div id="ev-fx"></div>
+  <div id="ev-top">
+    <span id="ev-title">✦ 特别羁绊剧情</span>
+    <button id="ev-skip" class="btn alt">关闭 Esc</button>
+  </div>
+  <div id="ev-stage">
+    <div id="ev-cg-frame">
+      <img id="ev-cg-img" alt="">
+    </div>
+  </div>
+  <div id="ev-box" class="panel">
+    <div class="ev-box-hd">
+      <span id="ev-speaker"></span>
+      <span id="ev-prog" class="muted small">1 / 5</span>
+    </div>
+    <div id="ev-text"></div>
+    <div id="ev-hint">▼ 点击 / 按 E 继续</div>
+  </div>
+</div>
+
+<!-- 魔法少女小圆 · 异界客串四幕动态像素 CG 剧场 -->
+<div id="madoka-cg" class="hidden">
+  <div id="mk-top">
+    <span id="mk-title">⏳ 时空裂隙</span>
+    <button id="mk-skip" class="btn alt">关闭 Esc</button>
+  </div>
+  <div id="mk-stage">
+    <div id="mk-frame">
+      <canvas id="madoka-cg-canvas" width="640" height="360"></canvas>
+    </div>
+  </div>
+  <div id="mk-box" class="panel">
+    <div id="mk-portrait-wrap" class="hidden side-left"><img id="mk-portrait" alt=""></div>
+    <div class="mk-box-hd">
+      <span id="mk-speaker"></span>
+      <span id="mk-prog" class="muted small">1 / 7</span>
+    </div>
+    <div id="mk-text"></div>
+    <div id="mk-hint">▼ 点击 / 按 E 继续</div>
+  </div>
+</div>
+
+<!-- 异界时空裂隙档案与沙漏（小圆 & 晓美焰四幕客串记录） -->
+<div id="madoka-modal" class="modal panel hidden">
+  <div class="modal-title">⏳ 时空裂隙 · 异界少女客串录 <button class="x" data-close>×</button></div>
+  <div id="mk-arch-status" class="mk-arch-status"></div>
+  <div id="mk-arch-list" class="mk-arch-list"></div>
+  <div class="mk-arch-foot">
+    <button class="btn" id="mk-arch-summon">⏳ 拨动沙漏 · 召唤下一幕客串</button>
+  </div>
+</div>
+
+<!-- 背包 -->
+<div id="bag" class="modal panel hidden">
+  <div class="modal-title">🎒 背包 <small class="muted">（点击种子/肥料可放到快捷栏）</small> <button class="x" data-close>×</button></div>
+  <div id="bag-grid"></div>
+  <div id="bag-stats" class="muted"></div>
+</div>
+
+<!-- 动物商店 / 装备升级 / 家具布置 -->
+<div id="npc-modal" class="modal panel hidden">
+  <div class="modal-title">
+    <span id="npc-name">商店</span>
+    <span class="npc-gold-wrap"><span id="npc-coins">0 G</span><button class="x" data-close>×</button></span>
+  </div>
+  <div class="npc-head">
+    <canvas id="npc-portrait" width="16" height="22"></canvas>
+    <img id="npc-portrait-img" class="hidden" alt="">
+    <div class="npc-bubble">
+      <div class="npc-meta"><span id="npc-hearts"></span><span id="npc-hours" class="tag"></span></div>
+      <div id="npc-speech"></div>
+      <div class="npc-head-acts">
+        <button class="btn alt mini-chat" id="npc-chat">💬 聊聊天</button>
+        <button class="btn mini-event hidden" id="npc-event">✨ 羁绊特别剧情</button>
+      </div>
+    </div>
+  </div>
+  <div id="npc-tabs"></div>
+  <div id="npc-body"></div>
+</div>
+
+<!-- 小地图 & 动物居民实时动态 -->
+<div id="map-modal" class="modal panel hidden">
+  <div class="modal-title">🗺 云边小镇地图 & 居民动态 <button class="x" data-close>×</button></div>
+  <canvas id="map-canvas"></canvas>
+  <div id="map-loc" class="muted small" style="text-align:center;margin-top:6px"></div>
+  <div id="map-npcs"></div>
+  <div id="map-sched" class="hidden"></div>
+</div>
+
+<!-- 瀑布秘洞 · 星愿水晶台 -->
+<div id="wish-modal" class="modal panel hidden">
+  <div class="modal-title">✦ 水帘星愿水晶 <button class="x" data-close>×</button></div>
+  <div class="muted small" style="margin-bottom:8px">藏在瀑布后的发光水晶，会把你们的心愿一直保存下去。</div>
+  <div class="wish-form">
+    <input id="wish-input" maxlength="60" placeholder="写下一个想一起实现的心愿…">
+    <button class="btn" id="wish-submit">✦ 许愿</button>
+  </div>
+  <ul id="wish-list"></ul>
+</div>
+
+<!-- 双人同游 & 在线联机房间 -->
+<div id="coop-modal" class="modal panel hidden">
+  <div class="modal-title">💕 双人同游 & 联机准备 <button class="x" data-close>×</button></div>
+  <div class="coop-status-row">
+    <span id="coop-status" class="tag hi">当前：单人模式</span>
+    <span id="coop-peers" class="muted small"></span>
+  </div>
+  <div class="coop-box">
+    <div class="coop-hd"><b>🌸 本地双人同游</b><span class="muted small">立刻体验并肩看海 / 荡秋千 / 贴贴聊天</span></div>
+    <div class="coop-partner">
+      <canvas id="coop-preview" width="24" height="28"></canvas>
+      <div class="coop-pinfo">
+        <div id="coop-pname">TA 的小人：小宝</div>
+        <div class="muted small">开启后 TA 会一直陪在你身边，一起坐双人秋千、双人观海长椅与沙发！</div>
+      </div>
+    </div>
+    <div class="coop-btns">
+      <button class="btn" id="coop-toggle-bot">💕 邀请 TA 一起来玩</button>
+      <button class="btn alt" id="coop-dress-bot">✿ 打扮 TA 的造型</button>
+      <button class="btn alt" id="coop-open-chat">💬 聊天 / 表情 (T)</button>
+    </div>
+  </div>
+  <div class="coop-box">
+    <div class="coop-hd"><b>☁ 免费异地双人联机（免开服 · 跨城直连）</b><span class="muted small">不用同一 WiFi · 不用内网穿透</span></div>
+    <div class="coop-form">
+      <input id="coop-room" maxlength="16" placeholder="输入你们的专属房间口令，如 LOVE520">
+    </div>
+    <div class="coop-btns">
+      <button class="btn" id="coop-cloud-connect">☁ 一键异地联机</button>
+      <button class="btn alt" id="coop-copy-link">📋 复制邀请口令/链接</button>
+      <button class="btn alt hidden" id="coop-disconnect">断开联机</button>
+    </div>
+    <div class="muted small" style="margin-top:6px;line-height:1.55">
+      无需启动任何服务端、无需同 WiFi！双方打开网页后填入<b>同一个房间口令</b>，点「一键异地联机」即可跨城实时走动、颜文字聊天、抱抱贴贴、并肩看海与开关灯~
+    </div>
+    <details class="coop-adv">
+      <summary class="muted small">⚙ 高级：连接自建服务器 / 云主机（方案一）</summary>
+      <div class="coop-form" style="margin-top:6px">
+        <input id="coop-url" placeholder="自建服务器地址，如 wss://你的域名/ws 或 ws://127.0.0.1:8765/ws">
+        <button class="btn alt" id="coop-connect" style="flex-shrink:0">🌐 连接自建服</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<!-- 菜单 -->
+<div id="menu" class="modal panel hidden">
+  <div class="modal-title">☰ 菜单 <button class="x" data-close>×</button></div>
+  <div class="menu-list">
+    <button class="btn" id="mn-resume">继续游戏</button>
+    <button class="btn alt" id="mn-audio">🔊 音量与配乐混音台</button>
+    <button class="btn alt" id="mn-look">换个造型</button>
+    <button class="btn alt" id="mn-decor">布置小屋家具</button>
+    <button class="btn alt" id="mn-madoka">⏳ 时空裂隙（异界客串）</button>
+    <button class="btn alt hidden" id="mn-lights">🌙 关掉室内灯（看月光）</button>
+    <button class="btn alt" id="mn-help">操作说明</button>
+    <label class="check"><input type="checkbox" id="mn-bgm"> 游戏背景音乐（BGM）</label>
+    <label class="check"><input type="checkbox" id="mn-sfx"> 音效与脚步声</label>
+    <label class="check"><input type="checkbox" id="mn-amb"> 环境声（雨声、海浪、鸟鸣、钟摆）</label>
+    <div class="muted small">游戏会自动保存。照片、歌曲、视频与星愿都保存在本地浏览器中。</div>
+    <button class="btn danger" id="mn-reset">清除存档重新开始</button>
+  </div>
+</div>
+
+<!-- 🔊 六通道音量控制台 -->
+<div id="audio-modal" class="modal panel hidden">
+  <div class="modal-title">🔊 音量与配乐控制台 <button class="x" data-close>×</button></div>
+  <div id="mx-now" class="mx-now-badge">♪ 正在播放：春日云边圆舞曲</div>
+  <div class="mx-grid">
+    <div class="mx-row">
+      <label for="mx-master">🎚 主音量</label>
+      <input type="range" id="mx-master" data-ch="master" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-master">85%</span>
+    </div>
+    <div class="mx-row">
+      <label for="mx-bgm">🎼 地点配乐 BGM</label>
+      <input type="range" id="mx-bgm" data-ch="bgm" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-bgm">58%</span>
+    </div>
+    <div class="mx-row">
+      <label for="mx-ambient">🌧 环境音（雨/海浪/鸟）</label>
+      <input type="range" id="mx-ambient" data-ch="ambient" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-ambient">72%</span>
+    </div>
+    <div class="mx-row">
+      <label for="mx-sfx">👣 音效（踩雪/工具/交互）</label>
+      <input type="range" id="mx-sfx" data-ch="sfx" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-sfx">76%</span>
+    </div>
+    <div class="mx-row">
+      <label for="mx-music">💿 唱片机歌曲</label>
+      <input type="range" id="mx-music" data-ch="music" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-music">72%</span>
+    </div>
+    <div class="mx-row">
+      <label for="mx-tv">📺 电视本地视频</label>
+      <input type="range" id="mx-tv" data-ch="tv" min="0" max="1" step="0.01">
+      <span class="mx-val" id="mx-val-tv">85%</span>
+    </div>
+  </div>
+  <div class="mx-footer">
+    <button class="btn alt" id="mx-mute">🔇 一键静音</button>
+    <button class="btn alt" id="mx-reset">↺ 恢复默认</button>
+    <button class="btn" id="mx-done">完成</button>
+  </div>
+</div>
+
+<!-- 帮助 -->
+<div id="help" class="modal panel hidden">
+  <div class="modal-title">操作说明 <button class="x" data-close>×</button></div>
+  <div class="help-grid">
+    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键</div><div>走路（按住 <kbd>Shift</kbd> 奔跑）</div>
+    <div><kbd>E</kbd> / 右键</div><div>互动：进屋、逛商店、看电视、听唱片、看照片、摸猫、收获…</div>
+    <div><kbd>空格</kbd> / 左键</div><div>使用工具：锄头、水壶、斧头伐木、镐子采矿、钓竿钓鱼、播种</div>
+    <div><kbd>1</kbd>~<kbd>9</kbd> / 滚轮</div><div>切换 5 件工具与 4 格种子/肥料</div>
+    <div><kbd>Tab</kbd> / <kbd>B</kbd></div><div>打开小镇地图 / 打开背包（点种子可装入快捷栏）</div>
+    <div><kbd>M</kbd> / <kbd>L</kbd> / <kbd>T</kbd> / <kbd>Z</kbd></div><div>开关音乐 / 开关室内灯 / 气泡聊天 / 切换宏大视野</div>
+  </div>
+  <div class="help-tips">
+    <p>🏠 <b>屋子里</b>：电视看视频（关灯自动切影院模式）、唱片机听歌、照片墙挂照片；靠近灯具按 E 或按 L 开关室内灯赏月光！</p>
+    <p>🌊 <b>南边星海 · 东晨曦 · 西晚霞</b>：一直往南走到黄金沙滩！<b>东海岬</b>朝东看旭日晨曦，<b>西海栈桥</b>朝西看橘粉晚霞，<b>正南栈桥</b>看浩瀚星海与银河，还能钓海鱼！观景时按 <kbd>1</kbd>~<kbd>5</kbd> 可切换时刻，按 <kbd>T</kbd> 能并肩聊天气泡。</p>
+    <p>💕 <b>双人同游 & 颜文字聊天</b>：点右上角 💕 可打扮 TA 的小人陪你并肩荡秋千、看海；按 <kbd>T</kbd> 打开聊天栏，内置 <code>Ciallo～(∠・ω&lt; )⌒★</code> 等一键颜文字，也支持房号在线双人联机！</p>
+    <p>🐾 <b>7 位小镇居民 &amp; 精美立绘剧情</b>：4 位小动物 + 新来的<b>海风女仆米娅</b>、<b>星夜女巫芙蕾雅</b>、<b>花海巫女绯樱</b>均有完整星露谷作息、对话框像素半身像，以及可随时触发/重温的<b>全身全景羁绊剧情 CG</b>！按 <kbd>Tab</kbd> 可查看全部居民位置与日程。</p>
+  </div>
+</div>
+
+<!-- 捏人 -->
+<div id="creator" class="modal panel hidden">
+  <div class="modal-title" id="cr-title">换装</div>
+  <div class="cr-body">
+    <canvas id="cr-preview" width="96" height="40"></canvas>
+    <div class="cr-row"><label>昵称</label><input id="cr-name" maxlength="12" placeholder="给自己起个名字"></div>
+    <div id="cr-rows"></div>
+  </div>
+  <div class="cr-actions">
+    <button class="btn alt" id="cr-cancel">取消</button>
+    <button class="btn" id="cr-ok">就这样！</button>
+  </div>
+</div>
+
+<!-- 特写 -->
+<div id="closeup" class="hidden">
+  <canvas id="cu-canvas"></canvas>
+  <div id="tv-hint" class="hidden"><div>📺<br>粘贴视频链接，或者选一个本地视频<br><small>支持 B站 · YouTube · mp4 直链</small></div></div>
+  <img id="ph-side-l" class="ph-side hidden" alt="" title="上一张">
+  <img id="ph-side-r" class="ph-side hidden" alt="" title="下一张">
+  <img id="ph-img" class="hidden" alt="">
+  <div id="ph-strip" class="hidden"></div>
+  <div id="cu-top"><span id="cu-title"></span><button id="cu-close" class="btn alt">离开 Esc</button></div>
+
+  <div id="cu-tv" class="cu-panel panel hidden">
+    <div class="row">
+      <input id="tv-url" placeholder="粘贴视频链接：B站 / YouTube / mp4 直链…">
+      <button class="btn" id="tv-go">▶ 播放</button>
+      <button class="btn alt" id="tv-local">📁 本地视频</button>
+      <button class="btn alt" id="tv-light" title="关掉室内灯看电影 (L)">🌙</button>
+      <button class="btn alt" id="tv-full" title="全屏">⛶</button>
+      <button class="btn alt" id="tv-stop" title="关掉电视">⏻</button>
+    </div>
+    <div id="tv-list"></div>
+  </div>
+
+  <div id="cu-music" class="cu-panel panel hidden">
+    <div class="mu-title">♪ 唱片架</div>
+    <div id="mu-now">还没有放唱片</div>
+    <div id="mu-bar-wrap"><div id="mu-bar"></div></div>
+    <div id="mu-time">0:00 / 0:00</div>
+    <div class="mu-ctrls">
+      <button class="btn alt" id="mu-prev">⏮</button>
+      <button class="btn" id="mu-play">▶</button>
+      <button class="btn alt" id="mu-next">⏭</button>
+      <button class="btn alt" id="mu-mode">🔁</button>
+    </div>
+    <div class="mu-vol">🔈<input type="range" id="mu-vol" min="0" max="1" step="0.01">🔊</div>
+    <ul id="mu-list"></ul>
+    <button class="btn" id="mu-add">＋ 添加本地歌曲</button>
+  </div>
+
+  <div id="cu-photo" class="cu-panel panel hidden">
+    <div id="ph-empty" class="muted">相框还空着，上传几张你们的照片吧 ♥</div>
+    <input id="ph-cap" placeholder="给这张照片写一句话…（回车保存）" maxlength="60">
+    <div class="row">
+      <button class="btn alt" id="ph-prev">◀</button>
+      <span id="ph-count">0 / 0</span>
+      <button class="btn alt" id="ph-next">▶</button>
+      <button class="btn" id="ph-add">📷 上传照片</button>
+      <button class="btn alt" id="ph-show" title="幻灯片">▷ 轮播</button>
+      <button class="btn alt" id="ph-del" title="取下这张照片">✕ 删除</button>
+    </div>
+  </div>
+
+  <div id="cu-letter" class="cu-panel hidden">
+    <div class="paper">
+      <div id="lt-to"></div>
+      <div id="lt-text"></div>
+      <div id="lt-from"></div>
+    </div>
+  </div>
+
+  <div id="cu-telescope" class="cu-panel panel hidden">
+    <div id="tele-info">✦ 织女星 · 天琴座 — 用 WASD / 方向键自由巡视浩瀚深空！</div>
+    <div class="tele-btns">
+      <button class="btn alt" data-tx="-85" data-ty="-30" data-name="土星与璀璨冰环">🪐 土星环</button>
+      <button class="btn alt" data-tx="0" data-ty="-4" data-name="织女星 · 天琴座">✦ 织女星</button>
+      <button class="btn alt" data-tx="95" data-ty="-36" data-name="仙女座淡金星系">🌌 仙女座</button>
+      <button class="btn alt" data-tx="-12" data-ty="48" data-name="互相绕转的恋人双星">💞 恋人双星</button>
+    </div>
+  </div>
+</div>
+<!-- 独立电视媒体层（置于特写外，离开特写也能持续播放并实时采样低像素画面与环境光！） -->
+<div id="cu-media" class="inactive"></div>
+
+<!-- 观景 -->
+<div id="pano" class="hidden">
+  <div id="pano-line"></div>
+  <div id="pano-times">
+    <button class="pt-btn on" data-h="">实时</button>
+    <button class="pt-btn" data-h="5.55">🌅 晨曦</button>
+    <button class="pt-btn" data-h="11">☀ 晴昼</button>
+    <button class="pt-btn" data-h="18.15">🌇 晚霞</button>
+    <button class="pt-btn" data-h="22.5">🌙 星空</button>
+  </div>
+  <div class="pano-hint">按 1~5 切换时刻 · 按 T 聊天/颜文字 · 按 E 起身</div>
+</div>
+
+<!-- 标题 -->
+<div id="title" class="hidden">
+  <div class="title-box">
+    <div id="title-name">云边小屋</div>
+    <div class="title-sub">种一点花，看一会儿山，等你来。</div>
+    <button class="btn big" id="title-start">开始</button>
+    <div class="title-tip">建议按 F11 全屏游玩</div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="splash" class="hidden"><div id="splash-day"></div><div id="splash-sub"></div></div>
+<div id="fade"></div>
+<div id="loading">正在搭建小屋…</div>
+<audio id="bgm" preload="auto"></audio>
+
+<script src="js/util.js?v=22"></script>
+<script src="js/config.js?v=22"></script>
+<script src="js/data.js?v=22"></script>
+<script src="js/dialogues.js?v=22"></script>
+<script src="js/schedule.js?v=22"></script>
+<script src="js/art.js?v=22"></script>
+<script src="js/art_extra.js?v=22"></script>
+<script src="js/art_content.js?v=22"></script>
+<script src="js/art_hd.js?v=22"></script>
+<script src="js/interior.js?v=22"></script>
+<script src="js/world.js?v=22"></script>
+<script src="js/interiors_extra.js?v=22"></script>
+<script src="js/ecology.js?v=22"></script>
+<script src="js/scenes.js?v=22"></script>
+<script src="js/scenes_extra.js?v=22"></script>
+<script src="js/scenes_hd.js?v=22"></script>
+<script src="js/bgm.js?v=22"></script>
+<script src="js/media.js?v=22"></script>
+<script src="js/net.js?v=25"></script>
+<script src="js/portraits.js?v=22"></script>
+<script src="js/madoka_event.js?v=24"></script>
+<script src="js/ui.js?v=25"></script>
+<script src="js/game.js?v=22"></script>
+</body>
+</html>
