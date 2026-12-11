@@ -3132,6 +3132,66 @@ body.touch-on #prompt {
   #madoka-cg, #event-cg { padding: 10px 10px max(12px, env(safe-area-inset-bottom)); }
   #mk-box, #ev-box { min-height: 92px; padding: 10px 14px 22px; }
   #mk-text, #ev-text { font-size: 13px; line-height: 1.62; }
+
+  /* 电视 / 唱片机 / 照片墙 / 望远镜 特写控制栏手机竖屏自适应（彻底告别输入框被挤成小方块！） */
+  #cu-top {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+  }
+  #cu-tv, #cu-music, #cu-photo, #cu-telescope {
+    left: 10px !important;
+    right: 10px !important;
+    top: auto !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    height: auto !important;
+    --fs: 14px;
+  }
+  #cu-tv {
+    max-height: 36dvh;
+    padding: 10px;
+    gap: 8px;
+  }
+  #cu-tv .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #tv-url {
+    flex: 1 1 100%;
+    width: 100%;
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  #cu-tv .btn {
+    flex: 1 1 auto;
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  #tv-list {
+    max-height: 14dvh;
+  }
+  #cu-music {
+    max-height: 44dvh;
+    padding: 10px 12px;
+  }
+  #mu-list {
+    max-height: 15dvh;
+  }
+  #cu-photo {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  #cu-photo .row {
+    flex-wrap: wrap;
+  }
+  #cu-photo .btn {
+    font-size: 13px;
+    padding: 5px 8px;
+  }
+  #cu-telescope .tele-btns {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 /* 极窄屏竖屏手机进一步精简顶部避免左右互挤 (<= 430px) */
