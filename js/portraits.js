@@ -5,9 +5,9 @@
 //  - 羁绊里程碑 / 特别事件：开启电影级全景立绘剧场（assets/portraits/<id>_cg.png）+ 多幕文字剧情 + 飘落光效
 // =====================================================
 const Portraits = {
-  IDS: ['bunny', 'fox', 'bear', 'shiba', 'maid', 'witch', 'miko'],
-  bustUrl: id => `assets/portraits/${id}_bust.png?v=2`,
-  cgUrl:   id => `assets/portraits/${id}_cg.png?v=2`,
+  IDS: ['bunny', 'fox', 'bear', 'shiba', 'maid', 'witch', 'miko', 'ghost'],
+  bustUrl: id => `assets/portraits/${id}_bust.png?v=3`,
+  cgUrl:   id => `assets/portraits/${id}_cg.png?v=3`,
   _loaded: {},
   _activeEvent: null,
 
@@ -109,6 +109,7 @@ const Portraits = {
         const glyphs = {
           meadow: ['🌸', '✿', '✦'], workshop: ['✦', '·', '✧'], forge: ['✦', '✧', '·'],
           ocean: ['✦', '·', '🫧'], beach: ['✦', '✿', '♥'], starry: ['✦', '★', '✧'], shrine: ['🌸', '❀', '✦'],
+          moonlit: ['✦', '✧', '·', '🌙'],
         }[ev.sceneMood] || ['🌸', '✦'];
         for (let i = 0; i < 16; i++) {
           const sp = document.createElement('span');

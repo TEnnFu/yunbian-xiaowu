@@ -15,6 +15,7 @@ const NPCSched = {
     maid:  { open: 8 * 60 + 30, close: 20 * 60, hoursText: '08:30 ~ 20:00', homeDoor: 'cafe_front', shopNode: 'cafe_front', color: '#f6a8c6', icon: '🎀' },
     witch: { open: 10 * 60, close: 22 * 60, hoursText: '10:00 ~ 22:00', homeDoor: 'obs_front',  shopNode: 'obs_front',  color: '#a884e8', icon: '🔮' },
     miko:  { open: 8 * 60, close: 19 * 60 + 30, hoursText: '08:00 ~ 19:30', homeDoor: 'clock_front', shopNode: 'well_front', color: '#e85a78', icon: '🌸' },
+    ghost: { open: 19 * 60 + 30, close: 24 * 60, hoursText: '19:30 ~ 次日 05:00（仅限夜晚）', homeDoor: 'watchtower_front', shopNode: 'watchtower_front', color: '#8ad8ff', icon: '👻' },
   },
 
   // 全图可行走道路节点（100% 落在土路 / 石板广场 / 木桥 / 木码头上，绝不穿墙涉水）
@@ -86,6 +87,7 @@ const NPCSched = {
     cafe_front:       [944, 1228],
     obs_j:            [1288, 366],
     obs_front:        [1392, 366],
+    watchtower_front: [1396, 586],
   },
 
   EDGES: [
@@ -736,6 +738,12 @@ const NPCSched = {
         '08:45 ~ 19:30 【祈愿营业】浪漫花海许愿池 / 大风车 / 星湖观景台',
         '提供免费每日樱缘恋爱占签与樱缘御守签祈福加持 🌸',
         '19:45 收起绯红祈愿签返回大钟楼静室歇息',
+      ],
+      ghost: [
+        '05:00 ~ 19:30 白天害怕刺眼阳光，藏身在月影瞭望塔的阴影里呼呼大睡',
+        '19:30 ~ 次日 05:00 【仅限夜晚现身】提着冰蓝小纸灯笼浮现在东边【月影瞭望塔】下',
+        '胆小性格：前 3 次靠近她会被吓得逃走，满 3 次偶遇后即可尝试接近并交朋友！',
+        '最爱月影幽灯、月光琉璃石、星辰花和草莓圣代；超级害怕向日葵和晴空星符 👻',
       ],
     };
     return { hours: M.hoursText, lines: map[id] || [] };

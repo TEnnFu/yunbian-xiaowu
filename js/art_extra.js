@@ -725,12 +725,16 @@ ArtExtra.makeNPC = function (species) {
       pal: mkPal(['#e88642', '#be5c26', '#ffc07e'], ['#248a72', '#70e2be'], ['#6ea888', '#4e8468', '#fff3e0'], ['#649e7e', '#467a60'], { collar: '#fff3e0', sock: '#fff2de', shoe: ['#70442c', '#9e6644'] }),
     },
     bear: {
-      hair: 'short',
-      pal: mkPal(['#8e5838', '#623822', '#bc825a'], ['#8e4818', '#f2b248'], ['#4c6282', '#344864', '#d83c4c'], ['#445878', '#2e3e58'], { collar: '#f6e8d4', sock: '#e8dcd0', shoe: ['#4e3428', '#765240'] }),
+      hair: 'twin',
+      pal: mkPal(['#9a6240', '#6a3e24', '#ca8f64'], ['#8e4818', '#f8be4c'], ['#44567c', '#2e3c5c', '#d83a48'], ['#3e4e72', '#283450'], { collar: '#fff4e4', sock: '#fff2e8', shoe: ['#5a3a2c', '#885e48'], rib: ['#d83a48', '#ff7888'] }),
     },
     shiba: {
-      hair: 'short',
-      pal: mkPal(['#eba444', '#c47a26', '#ffd478'], ['#286aa8', '#76ccff'], ['#4870a2', '#345480', '#dc3e52'], ['#547096', '#3a5274'], { collar: '#fff6e8', sock: '#f4efe6', shoe: ['#5a463c', '#886e5e'] }),
+      hair: 'bob',
+      pal: mkPal(['#f0a846', '#c67c26', '#ffd87c'], ['#2a6cb4', '#86d6ff'], ['#f8fbff', '#b2cef0', '#dc3e52'], ['#3a4e7c', '#263458'], { collar: '#3a4e7c', sock: '#ffffff', shoe: ['#5a423a', '#866658'] }),
+    },
+    ghost: {
+      hair: 'long',
+      pal: mkPal(['#eef0ff', '#c2c8e8', '#ffffff'], ['#449cf0', '#c4f4ff'], ['#f2f4ff', '#cfd6f4', '#7ea6ea'], ['#dce2fc', '#b4c0ec'], { collar: '#ffffff', sock: '#eef2ff', shoe: ['#c6cef0', '#e6ecff'], rib: ['#7e9ee6', '#b8d0ff'] }),
     },
     maid: {
       hair: 'twin',
@@ -920,12 +924,18 @@ ArtExtra.makeNPC = function (species) {
         ], earMap, 0, 3);
       }
       if (chDir === 'down') {
-        R(g, 5, 22, 2, 3, '#f6e8d4'); R(g, 13, 22, 2, 3, '#f6e8d4');
+        // 熊耳铁匠少女：双低丸子头红蝴蝶结 + 奶油泡泡袖 + 红领巾 + 深蓝背带裙白色花边裙摆！
+        R(g, 3, 15, 2, 2, '#d83a48'); P(g, 4, 15, '#ff8090');
+        R(g, 15, 15, 2, 2, '#d83a48'); P(g, 15, 15, '#ff8090');
+        R(g, 5, 21, 2, 3, '#fff4e4'); R(g, 13, 21, 2, 3, '#fff4e4');
         R(g, 7, 20, 6, 2, '#d83a48'); R(g, 9, 22, 2, 2, '#ff6874');
         R(g, 7, 22, 1, 2, '#3a4e6c'); R(g, 12, 22, 1, 2, '#3a4e6c');
         P(g, 7, 23, '#f0c44c'); P(g, 12, 23, '#f0c44c');
+        R(g, 6, 28, 8, 1, '#fff4e8');
       } else if (chDir === 'up') {
+        R(g, 3, 15, 2, 2, '#d83a48'); R(g, 15, 15, 2, 2, '#d83a48');
         R(g, 7, 20, 6, 2, '#d83a48');
+        R(g, 6, 28, 8, 1, '#fff4e8');
       }
     } else if (species === 'shiba') {
       const earMap = { o: OUT, d: '#eba444', D: '#c47a26', w: '#fff6e4' };
@@ -946,11 +956,13 @@ ArtExtra.makeNPC = function (species) {
         ], earMap, 0, 2);
       }
       if (chDir === 'down') {
-        P(g, 9, 9, '#fff6e4'); P(g, 10, 10, '#fff6e4'); P(g, 9, 11, '#fff6e4');
-        R(g, 8, 22, 4, 1, '#fff8ee'); R(g, 8, 23, 4, 1, '#568ac0');
-        R(g, 8, 24, 4, 1, '#fff8ee'); R(g, 8, 25, 4, 1, '#568ac0');
-        R(g, 6, 22, 2, 5, '#446c9e'); R(g, 12, 22, 2, 5, '#446c9e');
-        R(g, 7, 20, 6, 2, '#dc3e52'); R(g, 9, 22, 2, 2, '#ff6e7e');
+        // 柴犬耳钓鱼少女：小鱼蓝发卡 + 侧麻花辫蓝丝带 + 蓝白水手领红领结 + 深蓝百褶吊带裙！
+        R(g, 12, 9, 3, 2, '#72c4ff'); P(g, 13, 9, '#ffffff');
+        R(g, 13, 16, 2, 3, '#eba444'); R(g, 13, 19, 2, 1, '#6cb8f8');
+        R(g, 6, 20, 8, 2, '#3a4e7c'); R(g, 7, 20, 6, 1, '#ffffff');
+        R(g, 7, 21, 6, 2, '#dc3e52'); R(g, 9, 22, 2, 2, '#ff6e7e');
+        R(g, 5, 22, 2, 2, '#a8cdf2'); R(g, 13, 22, 2, 2, '#a8cdf2');
+        R(g, 6, 28, 8, 1, '#ffffff');
       } else if (chDir === 'up') {
         drawRows(g, [
           '....oooooooooooo....',
@@ -960,6 +972,26 @@ ArtExtra.makeNPC = function (species) {
           '...osssssssssssso...',
           '....oooooooooooo....',
         ], { o: OUT, s: '#e8c474', S: '#c29848' }, 0, 19);
+      }
+    } else if (species === 'ghost') {
+      // 幽灵娘「幽璃」：月白蕾丝头纱 + 蓝蝴蝶结小幽灵挂签 + 怀抱冰蓝鬼火纸灯笼 + 飘逸白紫蕾丝裙摆！
+      const veilMap = { o: '#524a78', w: '#ffffff', l: '#dce2fc', b: '#7898e4', t: '#eef4ff' };
+      drawRows(g, [
+        '.....oooooooooo.....',
+        '....owllwllwllwo....',
+        '...owlwwllllwwbbo...',
+        '...olw........bbo...',
+        '..............oto...',
+      ], veilMap, 0, 4);
+      if (chDir === 'down') {
+        R(g, 7, 20, 6, 2, '#7898e4'); P(g, 9, 20, '#b8f0ff'); P(g, 10, 20, '#ffffff');
+        // 怀里抱着的柔和冰蓝幽灵纸灯笼
+        R(g, 8, 23, 4, 4, '#92e4ff'); R(g, 9, 24, 2, 2, '#ffffff');
+        R(g, 8, 22, 4, 1, '#6a5880'); R(g, 9, 27, 2, 1, '#7898e4');
+        // 飘逸层叠白蕾丝裙摆
+        R(g, 5, 27, 10, 2, '#eef2ff'); P(g, 6, 28, '#b8c4f0'); P(g, 13, 28, '#b8c4f0');
+      } else if (chDir === 'up') {
+        R(g, 6, 26, 8, 3, '#eef2ff');
       }
     } else if (species === 'maid') {
       const laceMap = { o: OUT, w: '#ffffff', g: '#dcd4e4' };
@@ -1327,8 +1359,110 @@ ArtExtra.makeIcon = function (kind, color) {
       P(g, 3, 11, '#b83258'); P(g, 10, 11, '#b83258');
       P(g, 7, 2, '#ffe8f4');
       break;
+    case 'star_pearl':
+      ellFill(g, 7, 7, 5, 5, '#d8c4f4'); ellFill(g, 6.5, 6.5, 4, 4, '#f8ecff');
+      ellFill(g, 5.5, 5, 2, 1.8, '#ffffff'); P(g, 9, 9, '#a6d8ff'); P(g, 11, 3, '#ffe880');
+      break;
+    case 'mermaid_tear':
+      R(g, 6, 2, 2, 2, '#a6f0ff'); R(g, 5, 4, 4, 2, '#62d4ff');
+      ellFill(g, 7, 9, 4.5, 4, '#3ea8f4'); ellFill(g, 6.5, 8.5, 2.8, 2.5, '#8ee8ff'); P(g, 5, 7, '#ffffff');
+      break;
+    case 'ancient_coin':
+      ellFill(g, 7, 7, 5.2, 5.2, '#d89a28'); ellFill(g, 7, 7, 4, 4, '#ffd454');
+      P(g, 7, 4, '#fff8c8'); P(g, 7, 10, '#fff8c8'); P(g, 4, 7, '#fff8c8'); P(g, 10, 7, '#fff8c8'); P(g, 7, 7, '#b46c18');
+      break;
+    case 'pink_coral':
+      R(g, 6, 8, 2, 5, '#e8587c'); R(g, 4, 4, 2, 5, '#ff7a9c'); R(g, 8, 3, 2, 6, '#ff7a9c');
+      R(g, 2, 6, 2, 3, '#ff9eb8'); R(g, 10, 5, 2, 3, '#ff9eb8'); P(g, 8, 3, '#ffd4e2'); P(g, 4, 4, '#ffd4e2');
+      break;
+    case 'silver_compass':
+      R(g, 6, 1, 2, 2, '#e4eaf4'); ellFill(g, 7, 8, 5, 5, '#9cb0c8'); ellFill(g, 7, 8, 3.8, 3.8, '#eef6ff');
+      P(g, 7, 6, '#e8485c'); P(g, 7, 7, '#e8485c'); P(g, 7, 9, '#3a62b4'); P(g, 7, 10, '#3a62b4'); P(g, 7, 8, '#ffd452');
+      break;
+    case 'ghost_lantern':
+      R(g, 5, 1, 4, 2, '#6c5a86'); ellFill(g, 7, 7, 4.5, 4.2, '#86dcff'); ellFill(g, 7, 7, 2.8, 2.8, '#e8fbff');
+      P(g, 6, 7, '#5882c8'); P(g, 8, 7, '#5882c8'); R(g, 5, 11, 4, 1, '#6c5a86'); R(g, 6, 12, 2, 2, '#7898e8');
+      break;
+    case 'moonstone':
+      ellFill(g, 7, 7.5, 5, 4.5, '#7e8ce8'); ellFill(g, 7, 7, 3.8, 3.4, '#c4dcff');
+      P(g, 5, 6, '#ffffff'); P(g, 6, 5, '#ffffff'); P(g, 5, 7, '#ffffff'); P(g, 9, 8, '#6270cc');
+      break;
+    case 'chest':
+      R(g, 2, 4, 10, 8, '#9a5832'); R(g, 2, 4, 10, 3, '#c87a44');
+      R(g, 2, 7, 10, 1, '#ffd24c'); R(g, 4, 4, 1, 8, '#ffd24c'); R(g, 9, 4, 1, 8, '#ffd24c');
+      R(g, 6, 6, 2, 3, '#ffe888'); P(g, 7, 7, '#8a4c18');
+      break;
   }
   return outlined(c);
+};
+
+// ------------------- 全新户外趣味互动场景小物件（绘马风铃架 / 漂流瓶 / 海滩星空篝火） -------------------
+ArtExtra.makeEmaRack = function () {
+  const W = 40, H = 40, c = U.canvas(W, H), g = c.ctx;
+  // 朱红祈愿木架顶檐
+  R(g, 2, 4, 36, 4, '#c83e50'); R(g, 4, 2, 32, 2, '#e25668'); R(g, 2, 8, 36, 1, '#8c2434');
+  // 左右立柱与横木
+  R(g, 5, 9, 3, 29, '#c83e50'); R(g, 6, 9, 1, 29, '#ea6678');
+  R(g, 32, 9, 3, 29, '#c83e50'); R(g, 33, 9, 1, 29, '#ea6678');
+  R(g, 8, 15, 24, 2, '#a86b3d'); R(g, 8, 25, 24, 2, '#a86b3d');
+  // 悬挂的小木绘马牌（两排共 8 块，带红绳！）
+  const cols = ['#f6dfaa', '#fce8be', '#f2cf94', '#fff0ca'];
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < 4; i++) {
+      const ex = 10 + i * 5 + (row ? 1 : 0), ey = row === 0 ? 17 : 27;
+      P(g, ex + 1, ey - 1, '#e84862');
+      R(g, ex, ey, 4, 5, cols[(i + row) % 4]);
+      P(g, ex + 1, ey + 2, '#d85068'); P(g, ex + 2, ey + 3, '#8a5a3c');
+    }
+  }
+  // 两侧悬挂的小玻璃风铃与樱粉纸笺
+  for (const fx of [3, 35]) {
+    R(g, fx, 9, 2, 2, '#a8e6ff'); P(g, fx, 9, '#ffffff');
+    R(g, fx, 11, 2, 5, '#ff9ec2'); P(g, fx, 13, '#ffe4ee');
+  }
+  const o = outlined(c);
+  o.ax = 21; o.ay = 39;
+  return o;
+};
+
+ArtExtra.makeDriftBottle = function () {
+  const W = 18, H = 14, c = U.canvas(W, H), g = c.ctx;
+  // 海沙微影
+  ellFill(g, 9, 11, 7, 2, 'rgba(90,65,45,0.28)');
+  // 斜卧的浅蓝透明玻璃漂流瓶 + 软木塞 + 里面卷着的粉色情书！
+  R(g, 3, 6, 9, 5, '#8ee0f6'); R(g, 4, 5, 7, 1, '#c8f6ff'); R(g, 4, 10, 7, 1, '#58a8cc');
+  R(g, 5, 7, 5, 3, '#fff4dc'); P(g, 7, 8, '#ff6890'); // 情书红蜡印
+  R(g, 12, 7, 3, 3, '#8ee0f6'); R(g, 14, 7, 2, 3, '#b87a48'); // 瓶口与木塞
+  P(g, 5, 6, '#ffffff'); P(g, 8, 6, '#ffffff'); P(g, 3, 4, '#fff8aa'); // 闪光
+  const o = outlined(c);
+  o.ax = 10; o.ay = 12;
+  return o;
+};
+
+ArtExtra.makeBeachCampfire = function (lit) {
+  const W = 28, H = 24, c = U.canvas(W, H), g = c.ctx;
+  // 石块围圈
+  const stones = [[5, 16], [10, 19], [16, 19], [21, 16], [7, 12], [19, 12], [13, 11]];
+  for (const [sx, sy] of stones) {
+    ellFill(g, sx, sy, 3.2, 2.2, '#7d7384');
+    ellFill(g, sx - 0.5, sy - 0.5, 1.8, 1.1, '#aba2b2');
+  }
+  // 交叉原木
+  for (let i = 0; i < 10; i++) {
+    R(g, 8 + i, 12 + Math.floor(i * 0.45), 2, 2, '#7c4c2e');
+    R(g, 18 - i, 12 + Math.floor(i * 0.45), 2, 2, '#9a623c');
+  }
+  if (lit) {
+    ellFill(g, 14, 12, 5.5, 4.5, '#ff7228');
+    ellFill(g, 14, 10, 4, 4.5, '#ffb834');
+    ellFill(g, 14, 11, 2.2, 2.6, '#fff4a8');
+    P(g, 13, 5, '#ffd452'); P(g, 15, 4, '#ff8e38');
+  } else {
+    R(g, 11, 14, 6, 2, '#4a3d46');
+  }
+  const o = outlined(c);
+  o.ax = 15; o.ay = 20;
+  return o;
 };
 
 Art.getToolIcon = function (toolId, tier = 0) {
@@ -1380,15 +1514,21 @@ ArtExtra.init = function () {
     maid:  ArtExtra.makeNPC('maid'),
     witch: ArtExtra.makeNPC('witch'),
     miko:  ArtExtra.makeNPC('miko'),
+    ghost: ArtExtra.makeNPC('ghost'),
     madoka_uni: ArtExtra.makeNPC('madoka_uni'),
     madoka_mg:  ArtExtra.makeNPC('madoka_mg'),
     homura_uni: ArtExtra.makeNPC('homura_uni'),
     homura_mg:  ArtExtra.makeNPC('homura_mg'),
   };
+  Art.emaRack = ArtExtra.makeEmaRack();
+  Art.driftBottle = ArtExtra.makeDriftBottle();
+  Art.beachCampfireLit = ArtExtra.makeBeachCampfire(true);
+  Art.beachCampfireOff = ArtExtra.makeBeachCampfire(false);
   // 补齐新图标
   for (const k of ['axe', 'pickaxe', 'wood', 'hardwood', 'stone', 'copper_ore', 'iron_ore', 'gold_ore', 'crystal', 'fertilizer', 'coin',
     'turnip', 'melon', 'sweet_potato', 'tulip', 'daisy', 'rose', 'lavender', 'hydrangea', 'snowdrop',
-    'love_latte', 'berry_parfait', 'star_elixir', 'sun_charm', 'rain_charm', 'omikuji_charm', 'madoka_ribbon']) {
+    'love_latte', 'berry_parfait', 'star_elixir', 'sun_charm', 'rain_charm', 'omikuji_charm', 'madoka_ribbon',
+    'star_pearl', 'mermaid_tear', 'ancient_coin', 'pink_coral', 'silver_compass', 'ghost_lantern', 'moonstone', 'chest']) {
     Art.icons[k] = ArtExtra.makeIcon(k);
   }
   for (const k in CROPS) {

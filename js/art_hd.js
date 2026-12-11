@@ -1112,6 +1112,103 @@ ArtHD.makeCat = function () {
   return { right: [r0, r1], left: [ArtHD.flip(r0), ArtHD.flip(r1)], sleep: sl, sleepL: ArtHD.flip(sl) };
 };
 
+// 2g) 月影瞭望塔（2x Hi-Bit 104×144 逻辑像素：双层石基木构观景瞭望塔 + 环廊栏杆 + 暖灯与幽蓝鬼火灯笼 + 弯月尖顶！）
+ArtHD.makeWatchtower = function (winter) {
+  const W = 208, H = 288, c = U.canvas(W, H), g = c.ctx;
+  const cx = 104;
+  // 1) 石砖塔基与外旋木阶
+  R(g, 52, 188, 104, 88, '#7a7288');
+  R(g, 52, 188, 104, 10, '#a69eb6');
+  for (let y = 198; y < 272; y += 14) {
+    R(g, 54, y, 100, 2, '#5a5268');
+    for (let x = 58 + ((y / 14) % 2) * 12; x < 148; x += 24) R(g, x, y, 2, 14, '#5a5268');
+  }
+  // 拱形木门（带铁环）
+  R(g, 84, 224, 40, 52, '#5a3a2c');
+  ellFill(g, 104, 226, 20, 14, '#5a3a2c');
+  R(g, 88, 228, 32, 46, '#84563a');
+  ellFill(g, 104, 228, 16, 11, '#84563a');
+  for (let x = 94; x <= 114; x += 6) R(g, x, 220, 2, 54, '#643e2a');
+  R(g, 110, 250, 4, 4, '#ffd458');
+  // 底座花坛与藤蔓/积雪
+  R(g, 42, 270, 124, 10, winter ? '#d4e6f6' : '#589c5a');
+  for (let i = 0; i < 10; i++) {
+    const fx = 48 + i * 12;
+    ellFill(g, fx, 272, 4, 3, winter ? '#ffffff' : (i % 2 ? '#9ee2ff' : '#d6b4ff'));
+  }
+
+  // 2) 中段木结构支柱与交错斜撑
+  R(g, 62, 124, 84, 66, '#584458');
+  R(g, 66, 126, 76, 62, '#6e525c');
+  // 四根粗木主柱
+  for (const px of [58, 78, 122, 142]) {
+    R(g, px, 118, 8, 72, '#9a623c'); R(g, px, 118, 3, 72, '#c88c5c'); R(g, px + 6, 118, 2, 72, '#6c4028');
+  }
+  // X 形木斜撑
+  for (let i = 0; i < 60; i++) {
+    R(g, 66 + Math.round(i * 1.2), 126 + i, 4, 3, '#b4784a');
+    R(g, 138 - Math.round(i * 1.2), 126 + i, 4, 3, '#b4784a');
+  }
+  // 侧面圆拱窗（夜晚透暖光）
+  R(g, 92, 142, 24, 26, '#3b2c44'); R(g, 95, 145, 18, 20, '#5a6e98');
+  R(g, 103, 145, 2, 20, '#8a5a3c'); R(g, 95, 154, 18, 2, '#8a5a3c');
+
+  // 3) 上层宽阔木质瞭望观景露台（带雕花栏杆 & 挂灯笼！）
+  R(g, 38, 112, 132, 12, '#8a5434'); R(g, 38, 112, 132, 4, '#d89c66');
+  // 观景台柱子（支撑屋顶）
+  for (const px of [44, 72, 128, 156]) {
+    R(g, px, 58, 8, 56, '#9a623c'); R(g, px, 58, 3, 56, '#d49a68');
+  }
+  // 镂空观景栏杆
+  R(g, 40, 92, 128, 5, '#c88c58'); R(g, 40, 108, 128, 4, '#8a5434');
+  for (let rx = 46; rx <= 160; rx += 10) R(g, rx, 96, 4, 12, '#a86e42');
+  // 露台暖黄提灯（左） + 幽灵娘的淡蓝纸灯笼（右）
+  R(g, 58, 66, 2, 10, '#4a3848');
+  R(g, 53, 76, 12, 14, '#5a3e38'); R(g, 55, 78, 8, 10, '#ffe48a');
+  R(g, 144, 66, 2, 10, '#4a3848');
+  ellFill(g, 145, 83, 6, 6, '#92e4ff'); ellFill(g, 145, 83, 3.5, 3.5, '#e8fbff');
+  R(g, 143, 89, 4, 5, '#7898e8');
+
+  // 4) 典雅尖顶青黛瓦屋顶 + 弯月银饰风向标！
+  const roofDark = winter ? '#7e9cb8' : '#3d406a';
+  const roofMid  = winter ? '#b8d4ec' : '#585c8c';
+  const roofHi   = winter ? '#eef8ff' : '#7e84b8';
+  for (let y = 0; y < 56; y++) {
+    const hw = Math.round(6 + y * 1.48);
+    const col = y % 8 < 2 ? roofDark : y % 8 < 5 ? roofMid : roofHi;
+    R(g, cx - hw, 10 + y, hw * 2, 1, col);
+    if (y % 6 === 0 && hw > 14) {
+      for (let sx = cx - hw + 8; sx < cx + hw - 8; sx += 16) P(g, sx, 10 + y, roofDark);
+    }
+  }
+  // 檐口滚边
+  R(g, 18, 64, 172, 6, '#6e4230'); R(g, 20, 62, 168, 3, winter ? '#ffffff' : '#d8a068');
+  // 塔顶金色弯月风向标
+  R(g, cx - 2, 0, 4, 14, '#ffd458');
+  ellFill(g, cx + 1, 5, 6, 6, '#ffe888');
+  ellFill(g, cx + 4, 4, 5, 5, 'rgba(0,0,0,0)');
+  g.clearRect(cx + 2, 1, 6, 7);
+  R(g, cx - 2, 10, 4, 6, '#ffd458');
+  // 冬季屋檐垂冰与雪堆
+  if (winter) {
+    for (let ix = 24; ix < 184; ix += 14) R(g, ix, 70, 3, 5 + (ix % 5), '#dff4ff');
+  } else {
+    // 缠绕左柱的常春藤与浅紫夜花
+    for (let iy = 72; iy < 190; iy += 12) {
+      ellFill(g, 46 + (iy % 2) * 4, iy, 5, 4, '#448e54');
+      P(g, 46 + (iy % 2) * 4, iy - 1, '#b8e8ff');
+    }
+  }
+  const o = ArtHD.outline(c, '#2e2238');
+  o.ax = 53; o.ay = 140;
+  o.lights = [
+    { x: -25, y: -102, w: 5, h: 6 },                       // 暖灯
+    { x: 18, y: -100, w: 7, h: 7, round: true, col: '#9eeeff' }, // 幽蓝纸灯笼
+    { x: -5, y: -68, w: 10, h: 11 },                       // 中层拱窗
+  ];
+  return o;
+};
+
 // 注入并串联进 Art / ArtContent 的季节切换（全自动无缝升级！）
 ArtHD.applySeason = function (idx) {
   const s = SEASONS[idx % 4];
@@ -1126,6 +1223,7 @@ ArtHD.applySeason = function (idx) {
       observatory:  this.makeObservatory(winter),
       lakePavilion: this.makeLakePavilion(winter),
       lighthouse:   this.makeLighthouse(winter),
+      watchtower:   this.makeWatchtower(winter),
     };
     // 四季高精树冠（秋日丰富红枫 + 橙枫 + 金黄银杏三树种！）
     const oakPals = s.id === 'autumn'
@@ -1149,6 +1247,7 @@ ArtHD.applySeason = function (idx) {
   Art.observatory = B.observatory;
   Art.lakePavilion = B.lakePavilion;
   Art.lighthouse = B.lighthouse;
+  Art.watchtower = B.watchtower;
   Art.trees.pine = B.pines;
   if (B.oaks) Art.trees.oak = B.oaks; // 冬天保留原有写实光秃枯枝树！
   Art.trees.cherry = B.cherries;

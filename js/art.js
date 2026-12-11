@@ -62,7 +62,7 @@ Art.OPTIONS = {
   hairStyle: [
     { id: 'long', name: '长发' },
     { id: 'twin', name: '双马尾' },
-    { id: 'short', name: '短发' },
+    { id: 'short', name: '俏皮短发' },
     { id: 'pony', name: '高马尾' },
     { id: 'bob', name: '波波头' },
   ],

@@ -142,6 +142,36 @@ const RESOURCES = {
   rain_charm: { name: '微雨星符', price: 32, buyPrice: 65, tip: '芙蕾雅的魔法细雨符，召唤温柔细雨/飘雪滋润花田 🌧', usable: true },
   omikuji_charm: { name: '樱缘御守签', price: 24, buyPrice: 48, tip: '绯樱亲手加持的祈愿签，摇出一支恋爱上上签与樱瓣祝福 🌸', usable: true },
   madoka_ribbon: { name: '褪色的粉红丝带', price: 0, tip: '异界少女留下的唯一遗物，系着微温的樱粉魔力与第 N 次轮回的誓言。在背包中可轻抚回想。', usable: true, keepsake: true },
+  // 钓鱼宝箱珍稀宝物（高价出售 & 送给 NPC 的绝佳心意礼物！）
+  star_pearl:     { name: '星光珍珠',   price: 160, tip: '钓鱼宝箱中泛着银河柔光的珍稀海珠，许多女孩都会爱不释手 ✨', isTreasure: true },
+  mermaid_tear:   { name: '人鱼之泪',   price: 220, tip: '晶莹蔚蓝的深海泪滴结晶，传说封存着跨越沧海的思念 💧', isTreasure: true },
+  ancient_coin:   { name: '古董星币',   price: 140, tip: '刻有星罗盘纹样的沉船金币，笨笨和阿柴都超想收藏！', isTreasure: true },
+  pink_coral:     { name: '珊瑚花枝',   price: 125, tip: '像深海玫瑰般娇嫩的樱粉珊瑚枝，送礼非常浪漫 🌸', isTreasure: true },
+  silver_compass: { name: '星海罗盘',   price: 195, tip: '指针永远温柔指向心爱之人方向的精致银罗盘 🧭', isTreasure: true },
+  ghost_lantern:  { name: '月影幽灯',   price: 180, buyPrice: 240, tip: '散发温柔冰蓝微光的灵巧小纸灯笼，是月夜幽灵娘幽璃的最爱 🏮', isTreasure: true },
+  moonstone:      { name: '月光琉璃石', price: 210, buyPrice: 280, tip: '月色下会浮现弯月光晕的神秘宝石，芙蕾雅与幽璃梦寐以求 🌙', isTreasure: true },
+};
+
+// ------------------- 钓鱼宝箱掉落池 -------------------
+const CHEST_LOOT = {
+  treasures: [
+    { id: 'pink_coral',     w: 22 },
+    { id: 'ancient_coin',   w: 22 },
+    { id: 'star_pearl',     w: 20 },
+    { id: 'silver_compass', w: 14 },
+    { id: 'mermaid_tear',   w: 11 },
+    { id: 'moonstone',      w: 11 },
+    { id: 'ghost_lantern',  w: 14, nightBoost: 2.2 },
+  ],
+  bonuses: [
+    { id: 'fertilizer',      qty: 2, w: 22 },
+    { id: 'gold_ore',        qty: 2, w: 16 },
+    { id: 'crystal',         qty: 1, w: 14 },
+    { id: 'star_elixir',     qty: 1, w: 14 },
+    { id: 'berry_parfait',   qty: 1, w: 14 },
+    { id: 'omikuji_charm',   qty: 1, w: 12 },
+    { id: 'seed_star_flower', qty: 2, w: 12 },
+  ],
 };
 
 // ------------------- 装备与升级 -------------------
@@ -190,12 +220,12 @@ const NPCS = {
   },
   bear: {
     id: 'bear', name: '笨笨', title: '叮当铁匠屋', species: 'bear',
-    greeting: '叮叮当当！工具用得还顺手吗？拿点矿石和金币来，我帮你打造成更厉害的装备！',
+    greeting: '叮叮当当~ 欢迎来叮当铁匠屋呀！别看我扎着丸子头，抡起熊爪大铁锤打造黄金装备可最拿手啦！',
     chat: [
-      '升级成铜锄头和铜水壶就能一次弄两格啦，黄金级别直接九宫格，爽得很！',
-      '沿着我家后面小路往北走就是【云边矿洞】，铜矿、铁矿和金矿石都在里面挖！',
+      '升级成铜锄头和铜水壶就能一次弄两格啦，黄金级别直接九宫格，干完活就能早点去约会啦~',
+      '沿着我家后面小路往北走就是【云边矿洞】，铜矿、铁矿和金矿石都在里面挖哦！',
       '听说瀑布后面藏着一个亮晶晶的水帘秘洞，里面有珍贵的星愿水晶呢！',
-      '如果不想自己下矿洞，我这儿也备了一些矿石和木材可以买。',
+      '如果不小心钓到沉船宝箱里的古董星币或星海罗盘，记得拿来给我看看嘛，我超喜欢金属工艺品！',
     ],
   },
   fox: {
@@ -210,12 +240,12 @@ const NPCS = {
   },
   shiba: {
     id: 'shiba', name: '阿柴', title: '湖畔渔屋', species: 'shiba',
-    greeting: '汪！今天湖水很清澈，适合钓鱼！钓到的鱼我可以高价收，这儿还有加速生长的星尘肥料哦！',
+    greeting: '汪~ 今天的湖水亮晶晶的超适合钓鱼！钓到的鱼和海里摸上来的宝箱珍宝都可以拿给我看哦，我高价收鱼还卖星尘肥料哒！',
     chat: [
       '悄悄告诉你一个秘密汪——瀑布水潭左边有几块青苔石阶，顺着走进去能穿过水帘！',
-      '瀑布后面的秘洞水池里能钓到会发光的月光鱼和水晶灵鲤，价值连城汪！',
-      '把星尘肥料放进快捷栏撒在作物上，它们立刻就能多长一天，超神奇！',
-      '南边湖岸的长椅风景绝了，有空一定要去坐坐看雪山和瀑布汪~',
+      '现在在水边钓鱼运气好还能一起拉上来金闪闪的【钓鱼宝箱】，里面藏着星光珍珠和人鱼之泪呢汪！',
+      '把星尘肥料放进快捷栏撒在作物上，它们立刻就能多长一天，超神奇哒！',
+      '水手服被海风吹得飘起来超凉快~ 有空一定要去南边栈桥和我一起吹风钓鱼汪！',
     ],
   },
   maid: {
@@ -244,9 +274,119 @@ const NPCS = {
     chat: [
       '山谷的风铃响一下，就代表心底的思念被风捎走了一分。你的心愿，连神木都听得一清二楚哦 ♥',
       '花海许愿池、云边大钟楼还有星湖飞檐亭，我都替你们点上了温柔的祈福灯火呢。',
-      '别拘束呀，巫女也是会偷偷贪恋人间烟火的……偶尔也想和你在樱花树下慢慢散步呢。',
+      '听说夜晚 19:30 之后，东边樱林山坡的【月影瞭望塔】会有害羞的小幽灵提着冰蓝灯笼出现呢……多温柔遇见她几次，她就会放下戒心哦。',
       '收下这枚樱缘御守吧，无论春夏秋冬、相隔千里，愿它替你们把每一次重逢都系得牢牢的 🌸',
     ],
+  },
+  ghost: {
+    id: 'ghost', name: '幽璃', title: '月影瞭望塔 · 幽灵娘', species: 'ghost',
+    greeting: '呜、呜哇……你又来看我啦……请、请不要突然大声说话哦，我心脏会吓得扑通扑通跳（虽然幽灵好像没有心跳……）',
+    chat: [
+      '以前只要有人走近瞭望塔，我都会吓得一下子飘进云里……谢谢你前三次都没有追我，还安安静静地等我鼓起勇气。',
+      '晚上从瞭望塔看下去，云边小屋的暖灯像一颗掉在草地上的小星星，我每天都会偷偷看一会儿呢。',
+      '我最害怕亮得刺眼的向日葵和晴空星符了……不过柔柔的月光、冰蓝色的灯笼和甜甜的草莓圣代，我超级喜欢！',
+      '如果你在海边或湖里钓到发光的月影幽灯或月光琉璃石，能、能拿来和我分享吗……？我会把最温柔的星夜祝福送给你 ♥',
+    ],
+  },
+};
+
+// ------------------- NPC 礼物喜恶系统（星露谷式最爱 / 喜欢 / 讨厌） -------------------
+const NPC_GIFTS = {
+  bunny: {
+    love: ['rose', 'tulip', 'carrot', 'strawberry', 'pink_coral', 'star_flower'],
+    like: ['daisy', 'lavender', 'sakura_bloom', 'peach_berry', 'hydrangea', 'cosmos', 'melon', 'love_latte', 'star_pearl'],
+    dislike: ['boot', 'stone', 'copper_ore', 'catfish', 'octopus'],
+    hint: '听说绒绒最偏爱娇嫩鲜花、甜草莓、胡萝卜和樱粉色的深海珊瑚，不太喜欢脏兮兮的旧靴子和滑溜溜的怪鱼~',
+    react: {
+      love:    ['哇啊！！这竟然是我最最喜欢的礼物！！兔耳朵都要开心得立起来啦，谢谢你 ♥♥', '天哪，你怎么知道我一直想要这个！我会把它摆在花间杂货铺最显眼的地方 ♥'],
+      like:    ['好漂亮的礼物呀~ 闻起来香香甜甜的，绒绒超开心，谢谢你！✿', '哎呀，特意带给我的吗？今天一整天心情都会亮晶晶的~'],
+      neutral: ['谢谢你的心意呀，我会好好收起来的~', '哇，收到了你的礼物！绒绒很珍惜哦。'],
+      dislike: ['呜……这个、这个有点重而且沾着泥巴呢……不过还是谢谢你想着我啦……💧', '咿呀！滑溜溜的有点吓人……下次送我甜甜的花朵或水果好不好嘛……'],
+    },
+  },
+  bear: {
+    love: ['gold_ore', 'crystal', 'ancient_coin', 'silver_compass', 'pumpkin', 'sweet_potato'],
+    like: ['iron_ore', 'copper_ore', 'hardwood', 'corn', 'berry_parfait', 'salmon', 'star_pearl'],
+    dislike: ['boot', 'daisy', 'shell', 'jellyfish'],
+    hint: '笨笨是个元气熊耳铁匠少女，超级痴迷闪亮矿石、古董星币、精致银罗盘和香喷喷的烤红薯南瓜，对软趴趴的水母有点没辙~',
+    react: {
+      love:    ['哇塞！！这么极品的宝贝竟然送给我？！丸子头都要晃散啦！今晚我就拿它研究新锻造图纸，爱死你啦 ♥♥', '太棒啦！！闪闪发光的质感简直绝了！笨笨保证把你的工具敲得全小镇最锋利 ♥'],
+      like:    ['嘿嘿，正好派得上大用场！谢谢你特意跑一趟送来呀~ ✿', '哇，好合我胃口！干活都更有干劲儿啦，叮叮当当！'],
+      neutral: ['谢谢你的礼物哟~ 我先放进铁匠屋的小木箱里收好！', '哇，谢谢你！下次打铁累了看看就会开心起来。'],
+      dislike: ['唔呃……这个软软黏黏的（或者破破旧旧的），拿在手里好不习惯呀……下次送我硬邦邦的矿石或甜烤红薯嘛！💧'],
+    },
+  },
+  fox: {
+    love: ['hardwood', 'star_pearl', 'lavender', 'hydrangea', 'lotus', 'pink_coral'],
+    like: ['wood', 'rose', 'sunflower', 'grape', 'love_latte', 'moonstone', 'silver_compass'],
+    dislike: ['boot', 'crucian', 'catfish', 'puffer'],
+    hint: '绵绵讲究精致美学与居家香氛，最爱硬木、星光珍珠、薰衣草、蓝绣球和珊瑚花枝，非常嫌弃腥味重的鱼和旧靴子~',
+    react: {
+      love:    ['天呐……这份色泽与香气简直是艺术品！你真是太懂我的审美了，绵绵好感动 ♥♥', '哎呀，竟然把这么珍贵的材料送给我~ 我今晚就把它融入新家具的灵感里，谢谢你 ♥'],
+      like:    ['好温柔的品味呀，摆在木作坊窗台一定特别好看呢 ✿', '谢谢你的小礼物~ 和你聊天总是这么舒服惬意。'],
+      neutral: ['哎呀谢谢你，真是有心了，我会收好的~', '谢谢这份心意呀，木作坊随时欢迎你来坐坐。'],
+      dislike: ['唔……这股海腥味会沾到我的木雕和布料上啦……抱歉，我实在不太擅长应付这种东西呢……💧'],
+    },
+  },
+  shiba: {
+    love: ['koi', 'lotus_carp', 'whale_shark', 'crystal_koi', 'mermaid_tear', 'ancient_coin'],
+    like: ['salmon', 'goldfish', 'seahorse', 'sea_turtle', 'marlin', 'starfish', 'clownfish', 'melon', 'love_latte'],
+    dislike: ['boot', 'stone', 'turnip', 'fertilizer'],
+    hint: '阿柴是活力满满的柴犬耳垂钓少女，最爱珍稀锦鲤、星空幼鲸、人鱼之泪与古董星币，最讨厌钓到旧靴子和啃石头！',
+    react: {
+      love:    ['汪呀！！这、这是传说级别的珍藏品吧？！尾巴都要摇成小风扇啦！你简直是全宇宙最厉害的伙伴 ♥♥', '哇塞！！亮晶晶的我眼睛都要移不开啦！阿柴要把这份幸运永远记在钓鱼手账里 ♥'],
+      like:    ['好棒好棒汪！看起来超有活力，谢谢你送给我呀！✿', '嘿嘿，水手服口袋正好装得下，太开心啦汪~'],
+      neutral: ['汪~ 谢谢你的礼物！收下啦！', '哎呀还带了小礼物过来，你真好呀汪！'],
+      dislike: ['呜汪……我平时钓鱼最怕拉上来这个了，怎么还专门送给我呀……委屈巴巴……💧'],
+    },
+  },
+  maid: {
+    love: ['strawberry', 'berry_parfait', 'peach_berry', 'star_pearl', 'rose', 'mermaid_tear'],
+    like: ['blueberry', 'melon', 'grape', 'sakura_bloom', 'tulip', 'pink_coral', 'love_latte'],
+    dislike: ['boot', 'catfish', 'octopus', 'stone', 'fertilizer'],
+    hint: '米娅钟情甜美精致的一切——草莓、蜜桃果、粉玫瑰、星光珍珠和人鱼之泪会让她心动脸红；千万别送臭靴子或肥料哦！',
+    react: {
+      love:    ['哇……主人竟然特意把这么甜蜜闪亮的宝贝送给米娅……人家的心跳都漏了一拍呢 ♥♥', '好喜欢好喜欢！收下主人的这份偏爱，今晚的拿铁拉花我要画两颗紧贴在一起的爱心 ♥'],
+      like:    ['真甜真可爱呢~ 谢谢主人的款待，米娅超开心的 ♪ ✿', '主人总是这么贴心，让人忍不住想一直侍奉在你身边呢~'],
+      neutral: ['谢谢主人的小礼物，米娅会仔细珍藏起来的 ♪', '能收到主人的心意就已经很满足啦~'],
+      dislike: ['呜哇……主人，把这种泥巴或滑溜溜的东西放到蕾丝围裙旁边，人家可是会闹小脾气的哦……💧'],
+    },
+  },
+  witch: {
+    love: ['moonstone', 'star_flower', 'crystal', 'jellyfish', 'ghost_lantern', 'star_elixir'],
+    like: ['lavender', 'snowdrop', 'grape', 'silver_compass', 'moonfish', 'mermaid_tear', 'glow_shrimp'],
+    dislike: ['boot', 'carrot', 'turnip', 'crucian'],
+    hint: '女巫芙蕾雅迷恋神秘星夜魔材——月光琉璃石、星辰花、星愿水晶、月光水母和月影幽灯都是绝佳炼金宝物；普通蔬菜提不起她的兴趣~',
+    react: {
+      love:    ['呵呵……居然能寻来蕴含如此纯粹星夜魔力的珍宝。你该不会偷偷对我施了什么让人心动的咒语吧？✦♥♥', '太迷人了……收下你的礼物，今夜的占星术我就破例只为你一个人预测最美的未来 ♥'],
+      like:    ['嗯，很有灵性的素材呢。谢谢你，我会把它收进天文台的秘匣里 ✦✿', '不错的选择，看来你和女巫的默契越来越深了呢~'],
+      neutral: ['哦？送给我的吗？谢谢，姑且收下这份凡尘的小心意吧 ✦', '谢谢你特意带来，下次也来天文台陪我看星吧。'],
+      dislike: ['唔……拿普通萝卜或破靴子当魔药材料，坩埚可是会炸出紫烟的哦……饶了我吧 💧'],
+    },
+  },
+  miko: {
+    love: ['sakura_bloom', 'lotus', 'snowdrop', 'peach_berry', 'pink_coral', 'moonstone'],
+    like: ['rose', 'cosmos', 'star_flower', 'koi', 'lotus_carp', 'star_pearl', 'omikuji_charm'],
+    dislike: ['boot', 'copper_ore', 'iron_ore', 'puffer'],
+    hint: '巫女绯樱喜爱清雅风雅之物——垂丝樱兰、星露睡莲、雪莲花、珊瑚花枝与月光琉璃石最得她欢心；粗糙矿石和扎人的河豚不太合神韵~',
+    react: {
+      love:    ['呀……如此清雅绝尘之物，连神木的风铃都替它轻轻和鸣了呢。你的心意，绯樱满怀欢喜地收下了 🌸♥♥', '这份礼物仿佛映出了春樱与月色……谢谢你，愿神明加倍赐福于你和所爱之人 ♥'],
+      like:    ['真是雅致可人的礼物，放在神社案前再合适不过了 🌸✿', '谢谢你的温柔相赠，今天的茶点味道都更甘甜了呢。'],
+      neutral: ['多谢施主赠礼，绯樱代云边神明收下这份善意 🌸', '有劳你费心了，愿微风常伴你左右。'],
+      dislike: ['哎呀……这般沉重粗糙（或鼓鼓扎人）之物，实在有些有失风雅呢……绯樱还是谢过好意吧……💧'],
+    },
+  },
+  ghost: {
+    love: ['ghost_lantern', 'moonstone', 'star_flower', 'jellyfish', 'snowdrop', 'berry_parfait'],
+    like: ['lavender', 'moonfish', 'glow_shrimp', 'crystal', 'mermaid_tear', 'hydrangea', 'love_latte'],
+    dislike: ['boot', 'sunflower', 'sun_charm', 'stone', 'copper_ore'],
+    hint: '胆小的幽灵娘幽璃喜欢柔和发光的月影幽灯、月光琉璃石、星辰花、水母和甜甜圣代，但超级害怕刺眼耀眼的向日葵和晴空星符！',
+    react: {
+      love:    ['呜哇……这、这么温柔又亮晶晶的宝贝，真的要送给像我这样胆小的幽灵吗……？灯笼的光都变暖了……谢谢你，我最喜欢你了 👻♥♥', '好漂亮……冰凉凉又暖乎乎的，一点都不刺眼！我会一直抱在怀里，再也不怕孤单的夜晚了 ♥'],
+      like:    ['欸、送给我的吗……？软柔柔的好喜欢，谢谢你对我这么温柔……👻✿', '哇……拿在手里感觉整个人都要开心得飘高一点点啦，谢谢你~'],
+      neutral: ['谢、谢谢你……我有点不好意思收，但我会好好珍惜的……', '哇，原来收到人类送的礼物是这种暖暖的感觉呀……'],
+      dislike: ['咿呀——！！太、太刺眼了（或者太硬太吓人啦）！！幽灵要被阳光晃得变成透明泡泡了，快收起来呜呜……💧'],
+    },
   },
 };
 
@@ -259,4 +399,4 @@ for (const k in CROPS) {
   ITEMS[k] = { name: c.name, sellPrice: c.sellPrice, flower: c.flower, seasons: c.seasons };
 }
 for (const f of FISH) ITEMS[f.id] = { name: f.name, sellPrice: f.price, isFish: true, rare: !!f.rare };
-for (const k in RESOURCES) ITEMS[k] = { name: RESOURCES[k].name, sellPrice: RESOURCES[k].price, buyPrice: RESOURCES[k].buyPrice, tip: RESOURCES[k].tip, usable: !!RESOURCES[k].usable };
+for (const k in RESOURCES) ITEMS[k] = { name: RESOURCES[k].name, sellPrice: RESOURCES[k].price, buyPrice: RESOURCES[k].buyPrice, tip: RESOURCES[k].tip, usable: !!RESOURCES[k].usable, isTreasure: !!RESOURCES[k].isTreasure, keepsake: !!RESOURCES[k].keepsake };

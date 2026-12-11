@@ -230,7 +230,7 @@ const Coop = {
     return {
       enabled: false,
       name: '小宝',
-      appearance: { hairStyle: 'short', hairColor: 1, eyeColor: 1, outfit: 1, bottom: 0, skin: 0 },
+      appearance: { hairStyle: 'twin', hairColor: 2, eyeColor: 3, outfit: 0, bottom: 1, skin: 0 },
     };
   },
 
@@ -723,12 +723,14 @@ const Coop = {
       roomState: Save.data.roomState,
       owned: Save.data.ownedFurniture,
       hidden: Save.data.hiddenFurniture,
+      campfireOn: Save.data.campfireOn !== false,
     });
   },
 
   _onRemoteRoomSync(msg) {
     if (!msg || !Save.data) return;
     if (msg.roomState) Object.assign(Save.data.roomState, msg.roomState);
+    if (msg.campfireOn !== undefined) Save.data.campfireOn = !!msg.campfireOn;
     if (Array.isArray(msg.owned)) {
       for (const fid of msg.owned) {
         if (!Save.data.ownedFurniture.includes(fid)) Save.data.ownedFurniture.push(fid);

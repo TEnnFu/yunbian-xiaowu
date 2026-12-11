@@ -17,12 +17,13 @@ const Save = {
       quickSlots: ['seed_strawberry', 'seed_tulip', 'seed_carrot', 'seed_rose'],
       ownedFurniture: [], hiddenFurniture: [],
       roomState: { fireOn: true, projOn: false, lightsOn: true },
-      npcHearts: { bunny: 0, fox: 0, bear: 0, shiba: 0, maid: 0, witch: 0, miko: 0 }, npcMetDay: {}, seenEvents: {},
-      partner: { enabled: false, name: '小宝', appearance: { hairStyle: 'short', hairColor: 1, eyeColor: 1, outfit: 1, bottom: 0, skin: 0 } },
+      npcHearts: { bunny: 0, fox: 0, bear: 0, shiba: 0, maid: 0, witch: 0, miko: 0, ghost: 0 }, npcMetDay: {}, npcGiftedDay: {}, giftLog: {}, seenEvents: {},
+      ghostEncounters: 0, driftBottleDay: 0, campfireOn: true,
+      partner: { enabled: false, name: '小宝', appearance: { hairStyle: 'twin', hairColor: 2, eyeColor: 3, outfit: 0, bottom: 1, skin: 0 } },
       wishes: [], clearedNodes: {}, fishLog: [], greenhouseDay: 0,
       slot: 0, letterRead: false,
       settings: { volume: 0.7, musicMode: 'loop', sfx: true, ambient: true, bgm: true, vista: 1 },
-      stats: { harvest: 0, fish: 0, pets: 0, chop: 0, mine: 0 },
+      stats: { harvest: 0, fish: 0, pets: 0, chop: 0, mine: 0, chests: 0, gifts: 0 },
     };
   },
   load() {
@@ -35,6 +36,11 @@ const Save = {
     for (const k in f.roomState) if (this.data.roomState[k] === undefined) this.data.roomState[k] = f.roomState[k];
     for (const k in f.npcHearts) if (this.data.npcHearts[k] === undefined) this.data.npcHearts[k] = 0;
     if (!this.data.npcMetDay || typeof this.data.npcMetDay !== 'object') this.data.npcMetDay = {};
+    if (!this.data.npcGiftedDay || typeof this.data.npcGiftedDay !== 'object') this.data.npcGiftedDay = {};
+    if (!this.data.giftLog || typeof this.data.giftLog !== 'object') this.data.giftLog = {};
+    if (typeof this.data.ghostEncounters !== 'number') this.data.ghostEncounters = 0;
+    if (typeof this.data.driftBottleDay !== 'number') this.data.driftBottleDay = 0;
+    if (this.data.campfireOn === undefined) this.data.campfireOn = true;
     if (!this.data.partner || typeof this.data.partner !== 'object') this.data.partner = JSON.parse(JSON.stringify(f.partner));
     for (const k in f.tools) if (this.data.tools[k] === undefined) this.data.tools[k] = 0;
     for (const k in f.stats) if (this.data.stats[k] === undefined) this.data.stats[k] = 0;
@@ -582,8 +588,98 @@ const Game = {
     if (this.maps.outdoor && typeof NPCSched !== 'undefined' && running) {
       NPCSched.update(this.maps.outdoor, dt, Save.data.day, Save.data.minutes, this.season().id, Save.data.weather, this.talkingNpc);
     }
+    if (running) this.updateGhost(dt);
+    if (this.map && this.map.name === 'outdoor' && this.map.campfire && Save.data.campfireOn !== false && Math.random() < dt * 2.8) {
+      this.spawn('sparkle', this.map.campfire.x + (Math.random() - 0.5) * 10, this.map.campfire.y - 10, { color: Math.random() < 0.5 ? '#ffd452' : '#ff8a38' });
+    }
     if (this.map && this.map.objects) {
       for (const o of this.map.objects) if (o.hitT > 0) o.hitT = Math.max(0, o.hitT - dt);
+    }
+  },
+  isGhostNight() {
+    const h = this.hour();
+    return h >= 19.5 || h < 5.0;
+  },
+  updateGhost(dt) {
+    const out = this.maps.outdoor;
+    if (!out || !out.ghost) return;
+    const g = out.ghost;
+    g.blink -= dt;
+    if (g.blink < -0.14) g.blink = 2.4 + Math.random() * 3.0;
+    const isNight = this.isGhostNight();
+    if (!isNight) {
+      g.state = 'hidden';
+      g.alpha = 0;
+      g.cooldown = 0;
+      return;
+    }
+    const inOutdoor = this.map && this.map.name === 'outdoor';
+    const dist = inOutdoor ? Math.hypot(this.player.x - g.x, this.player.y - g.y) : 9999;
+
+    if (g.state === 'hidden') {
+      if (g.cooldown > 0) g.cooldown = Math.max(0, g.cooldown - dt);
+      // 逃跑冷却结束且玩家稍微退开（或从室内/别处回来）时重新在瞭望塔下轻轻浮现！
+      const homeDist = inOutdoor ? Math.hypot(this.player.x - g.homeX, this.player.y - g.homeY) : 9999;
+      if (g.cooldown <= 0 && homeDist > 135) {
+        g.x = g.homeX; g.y = g.homeY; g.dir = 'down';
+        g.state = 'idle'; g.alpha = 0.05; g.fleeT = 0;
+      }
+      return;
+    }
+
+    if (g.state === 'idle') {
+      g.alpha = Math.min(0.88, g.alpha + dt * 0.9);
+      if (inOutdoor && Math.random() < dt * 2.2) {
+        this.spawn('sparkle', g.x + (Math.random() - 0.5) * 20, g.y - 16 + (Math.random() - 0.5) * 14, { color: Math.random() < 0.5 ? '#96ebff' : '#d8c8ff' });
+      }
+      if (inOutdoor && this.mode === 'play' && !UI.blocking()) {
+        const enc = Save.data.ghostEncounters || 0;
+        if (enc < 3 && dist < 72) {
+          // 胆小受惊逃跑演出（满 3 次偶遇后才允许接近！）
+          const nextEnc = enc + 1;
+          Save.data.ghostEncounters = nextEnc;
+          g.state = 'flee';
+          g.fleeT = 0;
+          g.dir = this.player.x > g.x ? 'left' : 'right';
+          SFX.play('chime');
+          for (let k = 0; k < 14; k++) {
+            this.spawn('sparkle', g.x + (Math.random() - 0.5) * 22, g.y - 14 + (Math.random() - 0.5) * 18, { color: k % 2 ? '#8ce8ff' : '#e0d4ff' });
+          }
+          if (nextEnc === 1) {
+            UI.toast('👻 幽灵娘：「呀——！！人、人类走过来了！对不起请别抓我——！」（胆小逃跑 · 偶遇 1/3）', 4200);
+          } else if (nextEnc === 2) {
+            UI.toast('👻 幽灵娘：「呜哇！又、又是你……你没有带驱魔符吧？我、我还是先躲起来好了……！」（偶遇 2/3）', 4200);
+          } else {
+            // 第 3 次偶遇后，她鼓起勇气留下一点月影幽灯微光，下次回来即可正式搭话交朋友！
+            Save.data.bag.ghost_lantern = (Save.data.bag.ghost_lantern || 0) + 1;
+            this.popItem(g.x, g.y - 26, Art.icons.ghost_lantern);
+            UI.toast('✨ 幽灵娘：「欸？你三次都没有追过来……好像并不可怕？等我深呼吸一下，下次我试着不跑了……」（达成 3/3！获得月影幽灯，退远片刻再来就能接近她啦！）', 5200, Art.icons.ghost_lantern);
+          }
+          Save.write();
+        } else if (enc >= 3 && dist < 85) {
+          // 熟络后看到你靠近会害羞地转向你并冒出小小温柔星光
+          g.dir = NPCSched.vecDir(this.player.x - g.x, this.player.y - g.y);
+          if (dist < 42 && Math.random() < dt * 1.4) this.spawn('heart', g.x + (Math.random() - 0.5) * 14, g.y - 26);
+        }
+      }
+      return;
+    }
+
+    if (g.state === 'flee') {
+      g.fleeT += dt;
+      // 慌张朝瞭望塔上方半空飘逃并淡出化为冰蓝鬼火！
+      const awayX = (g.x - this.player.x) >= 0 ? 1 : -1;
+      g.x += awayX * 52 * dt;
+      g.y -= 58 * dt;
+      g.alpha = Math.max(0, 0.88 - g.fleeT * 0.72);
+      if (inOutdoor && Math.random() < dt * 18) {
+        this.spawn('sparkle', g.x + (Math.random() - 0.5) * 12, g.y - 14, { color: '#96ecff' });
+      }
+      if (g.fleeT >= 1.25 || g.alpha <= 0.02) {
+        g.state = 'hidden';
+        g.alpha = 0;
+        g.cooldown = 10; // 10 秒后且玩家稍微退开再回来即可再次偶遇！
+      }
     }
   },
   updatePlayer(dt) {
@@ -733,12 +829,21 @@ const Game = {
     }
     const [tx, ty] = this.targetPoint(13);
     const p = this.player;
+    // 夜晚月影瞭望塔：偶遇 3 次后即可靠近幽灵娘「幽璃」搭话！
+    if (this.map.name === 'outdoor' && this.map.ghost && this.map.ghost.state === 'idle' && (Save.data.ghostEncounters || 0) >= 3) {
+      const gh = this.map.ghost;
+      const gd = Math.min(Math.hypot(gh.x - tx, (gh.y - 6) - ty), Math.hypot(gh.x - p.x, (gh.y - 4) - (p.y - 4)));
+      if (gd < 28) {
+        return { x: gh.x - 10, y: gh.y - 22, w: 20, h: 22, label: '和幽灵娘「幽璃」说话 👻', action: 'talkGhost' };
+      }
+    }
     if (this.map.name === 'outdoor' && typeof MadokaEvent !== 'undefined') {
       const mc = MadokaEvent.findInteract(p, tx, ty);
       if (mc) return mc;
     }
-    for (const it of this.map.interact) if (tx >= it.x && tx < it.x + it.w && ty >= it.y && ty < it.y + it.h) return it;
-    for (const it of this.map.interact) if (!it.auto && p.x >= it.x && p.x < it.x + it.w && p.y - 4 >= it.y && p.y - 4 < it.y + it.h) return it;
+    const skipIt = it => it.action === 'driftBottle' && Save.data.driftBottleDay === Save.data.day;
+    for (const it of this.map.interact) if (!skipIt(it) && tx >= it.x && tx < it.x + it.w && ty >= it.y && ty < it.y + it.h) return it;
+    for (const it of this.map.interact) if (!skipIt(it) && !it.auto && p.x >= it.x && p.x < it.x + it.w && p.y - 4 >= it.y && p.y - 4 < it.y + it.h) return it;
     if (typeof Coop !== 'undefined' && Coop.peers.size > 0) {
       for (const pt of Coop.peers.values()) {
         if (pt && pt.scene === this.map.name && Math.hypot(pt.x - p.x, pt.y - p.y) < 28) {
@@ -773,6 +878,8 @@ const Game = {
           const n = this.maps.outdoor.npcs.find(x => x.id === it.npcId);
           const meta = NPCS[it.npcId];
           label = (n && n.open) ? `${meta.name}·${meta.title}（营业中）` : `${meta.title}营业牌`;
+        } else if (it.action === 'beachCampfire') {
+          label = Save.data.campfireOn !== false ? '熄灭海滩篝火' : '点燃海滩星空篝火 🔥';
         } else {
           label = it.label;
         }
@@ -1057,6 +1164,81 @@ const Game = {
         for (let k = 0; k < 6; k++) this.spawn('heart', 488 + (Math.random() - 0.5) * 26, 1266);
         UI.dialog('海边野餐毯', '红白遮阳伞下摆着冰镇西瓜与气泡水。\n海风咸咸的，真想和 TA 在这里躺着听一整天海浪呀~');
         break;
+      case 'watchtower': {
+        SFX.play('chime');
+        const isNight = this.isGhostNight();
+        const enc = Save.data.ghostEncounters || 0;
+        const clue = isNight
+          ? (enc >= 3
+            ? '月色洒满木质瞭望台，冰蓝色的小纸灯笼在塔下轻轻摇曳——胆小的幽灵娘「幽璃」正安安静静等着你和她聊天呢 👻'
+            : `冰蓝色的萤火正围绕着月影瞭望塔轻轻漂浮……听说有位超级胆小的幽灵娘只会在晚上出现（当前偶遇进度 ${enc}/3，试着慢慢走近塔下吧 👻）`)
+          : '白日的月影瞭望塔视野绝佳，微风拂过塔檐风铃，可以远远望见星湖、樱林与南面大海。\n※ 栏杆上系着一只神秘的淡蓝纸灯笼……听说每晚 19:30 之后，这里会出现胆小的幽灵娘。';
+        const r = await UI.choice(`【月影瞭望塔】\n${clue}`, ['登塔远眺山谷风景 🔭', '先下来逛逛']);
+        if (r === 0) this.enterPanorama('belltower');
+        break;
+      }
+      case 'talkGhost': {
+        const gh = this.maps.outdoor.ghost;
+        if (gh) gh.dir = NPCSched.vecDir(this.player.x - gh.x, this.player.y - gh.y);
+        this.talkingNpc = 'ghost';
+        this.meetNPC('ghost', gh ? gh.x : this.player.x, gh ? gh.y : this.player.y);
+        if (this._pendingSpecialEvent === 'ghost' && typeof Portraits !== 'undefined') {
+          this._pendingSpecialEvent = null;
+          await Portraits.playSpecialEvent('ghost');
+        }
+        UI.openNPC('ghost');
+        break;
+      }
+      case 'emaRack': {
+        SFX.play('chime');
+        for (let k = 0; k < 12; k++) this.spawn(k % 2 ? 'petal' : 'sparkle', 618 + (Math.random() - 0.5) * 38, 718 + (Math.random() - 0.5) * 20, { color: k % 2 ? '#ffb6ce' : '#ffe888' });
+        const pool = (typeof Dialogues !== 'undefined' && Dialogues.emaWishes) || ['🎐 风铃轻轻响起，愿你和心爱之人岁岁相守 ♥'];
+        UI.dialog('林间绘马风铃祈愿架', pool[Math.floor(Math.random() * pool.length)]);
+        break;
+      }
+      case 'driftBottle': {
+        if (Save.data.driftBottleDay === Save.data.day) break;
+        Save.data.driftBottleDay = Save.data.day;
+        SFX.play('catch');
+        for (let k = 0; k < 12; k++) this.spawn('sparkle', 578 + (Math.random() - 0.5) * 28, 1296 + (Math.random() - 0.5) * 16, { color: k % 2 ? '#8eeeff' : '#ffe688' });
+        const letters = (typeof Dialogues !== 'undefined' && Dialogues.driftBottleLetters) || ['「海浪把思念送到了你脚边 ♥」'];
+        const letter = letters[Math.floor(Math.random() * letters.length)];
+        const roll = Math.random();
+        let rewardText = '';
+        if (roll < 0.28) {
+          Save.data.bag.star_pearl = (Save.data.bag.star_pearl || 0) + 1;
+          rewardText = '\n\n✨ 瓶底还藏着一颗发光的【星光珍珠 ×1】！';
+          this.popItem(578, 1292, Art.icons.star_pearl);
+        } else if (roll < 0.56) {
+          Save.data.bag.pink_coral = (Save.data.bag.pink_coral || 0) + 1;
+          rewardText = '\n\n🌸 瓶子里夹着一截娇嫩的【珊瑚花枝 ×1】！';
+          this.popItem(578, 1292, Art.icons.pink_coral);
+        } else if (roll < 0.78) {
+          Save.data.bag.ancient_coin = (Save.data.bag.ancient_coin || 0) + 1;
+          rewardText = '\n\n🪙 瓶底叮当滑出一枚【古董星币 ×1】！';
+          this.popItem(578, 1292, Art.icons.ancient_coin);
+        } else {
+          const g = 35 + Math.floor(Math.random() * 40);
+          Save.data.coins += g;
+          UI.updateHUD();
+          rewardText = `\n\n💰 软木塞下绑着一小袋幸运金币 +${g} G！`;
+        }
+        Save.write();
+        UI.dialog('星海漂流瓶 🍾', `${letter}${rewardText}`);
+        break;
+      }
+      case 'beachCampfire':
+        Save.data.campfireOn = Save.data.campfireOn === false ? true : false;
+        SFX.play(Save.data.campfireOn ? 'chime' : 'ui');
+        if (Save.data.campfireOn) {
+          for (let k = 0; k < 10; k++) this.spawn('sparkle', 1084 + (Math.random() - 0.5) * 18, 1252, { color: k % 2 ? '#ffd452' : '#ff8232' });
+          UI.toast('🔥 点燃了海滩星空篝火！伴着海浪声暖呼呼的~', 2400);
+        } else {
+          UI.toast('轻轻盖熄了海滩篝火，只剩温柔海浪声', 2000);
+        }
+        if (typeof Coop !== 'undefined') Coop.syncRoom();
+        Save.write();
+        break;
       case 'hugPartner':
         if (typeof Coop !== 'undefined') Coop.interactPartner(it.peer || null, 'hug');
         break;
@@ -1128,6 +1310,11 @@ const Game = {
         : NPCSched.getContextDialogue(n, this.hour(), this.season().id, Save.data.weather, hearts);
       const st = NPCSched.statusText(n, Save.data.minutes);
       await UI.dialog(`${meta.name} · ${st}`, line, { npcId });
+      // 非营业时间偶遇也能顺手给 TA 送礼物！
+      if (Save.data.npcGiftedDay[npcId] !== Save.data.day) {
+        const pick = await UI.choice(`要顺便送一份礼物给${meta.name}吗？`, ['送礼物 🎁', '下次再来']);
+        if (pick === 0) { UI.openNPC(npcId, 'gift'); return; }
+      }
       this.talkingNpc = null;
     }
   },
@@ -1666,10 +1853,38 @@ const Game = {
     if (!pt || !this.map.isWaterPx(pt[0], pt[1])) { UI.toast('面朝水面才能钓鱼哦', 1500); return; }
     const tier = this.toolTier('rod');
     const wait = Math.max(0.8, (1.8 + Math.random() * 4.0) * (1 - tier * 0.2));
-    p.fishing = { phase: 'cast', t: 0, x: pt[0], y: pt[1], bite: wait, window: 1.15 + tier * 0.3 };
+    const chestChance = 0.22 + tier * 0.06 + (Save.data.weather === 'rain' ? 0.05 : 0);
+    p.fishing = { phase: 'cast', t: 0, x: pt[0], y: pt[1], bite: wait, window: 1.15 + tier * 0.3, hasChest: Math.random() < chestChance };
     SFX.play('splash');
     for (let k = 0; k < 6; k++) this.spawn('water', pt[0], pt[1]);
     if (typeof Coop !== 'undefined') Coop.sendStateNow();
+  },
+  rollFishingChest(loc, tier) {
+    const pickWeighted = arr => {
+      const isNight = this.isGhostNight();
+      const ws = arr.map(x => x.w * (isNight && x.nightBoost ? x.nightBoost : 1));
+      let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < arr.length; i++) { r -= ws[i]; if (r <= 0) return arr[i]; }
+      return arr[0];
+    };
+    const tr = pickWeighted(CHEST_LOOT.treasures);
+    const bn = pickWeighted(CHEST_LOOT.bonuses);
+    const gold = (loc === 'ocean' ? 55 : loc === 'cave' ? 65 : 35) + tier * 18 + Math.floor(Math.random() * 45);
+    Save.data.coins += gold;
+    Save.data.bag[tr.id] = (Save.data.bag[tr.id] || 0) + 1;
+    Save.data.bag[bn.id] = (Save.data.bag[bn.id] || 0) + (bn.qty || 1);
+    Save.data.stats.chests = (Save.data.stats.chests || 0) + 1;
+    Save.write();
+    UI.updateHUD();
+    UI.renderHotbar();
+    return {
+      gold,
+      items: [
+        { id: tr.id, qty: 1, highlight: true },
+        { id: bn.id, qty: bn.qty || 1, highlight: false },
+      ],
+      mainId: tr.id,
+    };
   },
   updateFishing(dt) {
     const F = this.player.fishing;
@@ -1690,6 +1905,7 @@ const Game = {
     const F = this.player.fishing;
     if (!F) return;
     let caughtId = null;
+    let chestLoot = null;
     if (F.phase === 'bite') {
       const loc = this.map.name === 'cave' ? 'cave' : (this.map.isOceanPx && this.map.isOceanPx(F.x, F.y) ? 'ocean' : 'outdoor');
       const tier = this.toolTier('rod');
@@ -1715,13 +1931,20 @@ const Game = {
         : got.rare ? `哇！钓到了珍稀的 ${got.name}！` : `钓到了 ${got.name}！`;
       UI.toast(msg, isNewFish ? 3200 : 2500, Art.icons[got.id]);
       this.popItem(this.player.x, this.player.y - 30, Art.icons[got.id]);
+      if (F.hasChest && got.id !== 'boot') {
+        chestLoot = this.rollFishingChest(loc, tier);
+        for (let k = 0; k < 14; k++) this.spawn('sparkle', this.player.x + (Math.random() - 0.5) * 32, this.player.y - 18 - Math.random() * 18, { color: k % 2 ? '#ffe468' : '#9eeeff' });
+      }
       Save.write();
     }
     this.player.fishing = null;
     this.player.action = 0.25; this.player.actionItem = 'rod';
     if (typeof Coop !== 'undefined') {
       Coop.sendStateNow();
-      Coop.syncAction('rod', this.toolTier('rod'), null, null, caughtId ? 'water' : null, caughtId);
+      Coop.syncAction('rod', this.toolTier('rod'), null, null, chestLoot ? 'sparkle' : (caughtId ? 'water' : null), chestLoot ? chestLoot.mainId : caughtId);
+    }
+    if (chestLoot && typeof UI !== 'undefined' && UI.openChestCloseup) {
+      setTimeout(() => UI.openChestCloseup(chestLoot), 360);
     }
   },
 
@@ -2042,6 +2265,12 @@ const Game = {
         list.push({ type: 'crop', f, x: tx * TILE + 8, y: ty * TILE + 15, tx, ty });
       }
       list.push({ type: 'cat', x: this.cat.x, y: this.cat.y });
+      if (m.ghost && m.ghost.state !== 'hidden' && m.ghost.alpha > 0.02 && inView(m.ghost.x, m.ghost.y, 70)) {
+        list.push(m.ghost);
+      }
+      if (m.driftBottlePos && Save.data.driftBottleDay !== Save.data.day && inView(m.driftBottlePos.x, m.driftBottlePos.y, 40)) {
+        list.push({ type: 'driftBottle', x: m.driftBottlePos.x, y: m.driftBottlePos.y });
+      }
       if (typeof MadokaEvent !== 'undefined') MadokaEvent.collectWorldObjects(list);
       if (typeof Ecology !== 'undefined') Ecology.collectDepthObjects(list, vx0, vy0, vw, vh, h, this.season().id, Save.data.weather);
     }
@@ -2079,6 +2308,14 @@ const Game = {
       g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 0.6;
       g.beginPath(); g.moveTo(hx, hy); g.quadraticCurveTo((hx + F.x) / 2, Math.max(hy, F.y) + 6, F.x, F.y + bob); g.stroke();
       R(g, Math.round(F.x) - 1, Math.round(F.y + bob) - 1, 3, 2, '#ff5a6a'); R(g, Math.round(F.x) - 1, Math.round(F.y + bob) + 1, 3, 1, '#ffffff');
+      // 若这杆藏有钓鱼宝箱，浮漂上方会微微闪动一颗迷你金色宝箱提示！
+      if (F.hasChest && (F.phase === 'wait' || F.phase === 'bite') && Art.icons.chest) {
+        const cy = Math.round(F.y - 16 + Math.sin(t * 6) * 1.5);
+        g.save();
+        g.globalAlpha = 0.72 + Math.sin(t * 9) * 0.25;
+        g.drawImage(Art.icons.chest, Math.round(F.x) - 7, cy, 14, 14);
+        g.restore();
+      }
       if (F.phase === 'bite') this.drawBang(g, p.x, p.y - 34);
     }
     if (typeof Coop !== 'undefined' && Coop.drawPeerFishing) Coop.drawPeerFishing(g, m, t);
@@ -2355,7 +2592,7 @@ const Game = {
         if (dk > 0.14 && s.lights) {
           g.globalAlpha = Math.min(1, dk * 1.25);
           for (const L of s.lights) {
-            const col = o.kind === 'observatory' && L.h > 10 ? '#b8d8ff' : '#ffd98a';
+            const col = L.col || (o.kind === 'observatory' && L.h > 10 ? '#b8d8ff' : '#ffd98a');
             if (L.round) ellFill(g, o.x + L.x + L.w / 2, o.y + L.y + L.h / 2, L.w / 2, L.h / 2, col);
             else R(g, o.x + L.x, o.y + L.y, L.w, L.h, col);
           }
@@ -2377,6 +2614,51 @@ const Game = {
       }
       case 'peer': {
         if (typeof Coop !== 'undefined') Coop.drawPeer(g, o.peer, t);
+        break;
+      }
+      case 'ghost': {
+        const sp = Art.npcs && Art.npcs.ghost;
+        if (!sp) break;
+        const dir = o.dir || 'down';
+        const img = (dir === 'down' && o.blink < 0) ? sp.downBlink : ((sp[dir] && sp[dir][0]) || sp.idle);
+        const floatY = Math.sin(t * 2.6) * 2.6;
+        const gx = Math.round(o.x), gy = Math.round(o.y - 3 + floatY);
+        g.save();
+        g.globalAlpha = U.clamp(o.alpha * (0.9 + Math.sin(t * 3.4) * 0.08), 0, 0.94);
+        // 脚下柔美冰蓝幽影光晕
+        ellFill(g, gx, Math.round(o.y), 7, 2.5, 'rgba(130,224,255,0.38)');
+        g.drawImage(img, gx - img.ax, gy - img.ay);
+        // 左右环绕的 2 团发光青蓝小鬼火！
+        for (let k = 0; k < 2; k++) {
+          const ang = t * 2.2 + k * Math.PI;
+          const wx = Math.round(gx + Math.cos(ang) * 13);
+          const wy = Math.round(gy - 16 + Math.sin(ang * 1.4) * 4);
+          ellFill(g, wx, wy, 2.5, 3, 'rgba(104,220,255,0.48)');
+          R(g, wx - 1, wy - 1, 2, 2, '#9eeeff');
+          P(g, wx, wy - 2, '#ffffff');
+        }
+        g.restore();
+        if (o.state === 'flee') this.drawBang(g, gx, gy - 34, true);
+        break;
+      }
+      case 'campfire': {
+        const lit = Save.data.campfireOn !== false;
+        const spr = lit ? Art.beachCampfireLit : Art.beachCampfireOff;
+        if (spr) g.drawImage(spr, o.x - spr.ax, o.y - spr.ay);
+        if (lit) {
+          const fl = Math.round(Math.sin(t * 14) * 1.2);
+          ellFill(g, o.x, o.y - 8 + fl, 3, 3.5, '#ffd452');
+          P(g, o.x + (fl > 0 ? 1 : -1), o.y - 12, '#fff8c0');
+        }
+        break;
+      }
+      case 'driftBottle': {
+        const spr = Art.driftBottle;
+        if (spr) {
+          const bob = Math.round(Math.sin(t * 2.2) * 0.8);
+          g.drawImage(spr, o.x - spr.ax, o.y - spr.ay + bob);
+          if (Math.sin(t * 5) > 0.35) P(g, o.x - 4, o.y - 8 + bob, '#ffffff');
+        }
         break;
       }
       case 'windmill': {
@@ -2687,6 +2969,7 @@ const Game = {
       const lightsOn = Save.data.roomState.lightsOn !== false;
       const colMap = { ceiling: ['255,214,160', 0.62], lamp: ['255,200,120', 0.95], warm: ['255,190,115', 0.92], crystal: ['215,155,255', 0.95], aqua: ['120,235,255', 0.85] };
       for (const l of m.lights) {
+        if (l.campfire && Save.data.campfireOn === false) continue;
         if (m.name === 'interior') {
           if (l.roomLight && !lightsOn) continue;
           if (l.x === 320 && Save.data.roomState.fireOn === false) continue;
@@ -2719,6 +3002,9 @@ const Game = {
               for (const w of spr.lights) glow(lm.x + w.x + w.w / 2, lm.y + w.y + w.h / 2, 26, col, 0.78 * k);
             }
           }
+        }
+        if (m.ghost && m.ghost.state !== 'hidden' && m.ghost.alpha > 0.05) {
+          glow(m.ghost.x, m.ghost.y - 14, 54, '135,228,255', 0.72 * m.ghost.alpha * k);
         }
         for (const p of this.particles) if (p.type === 'firefly') glow(p.x, p.y, 7, '255,250,170', 0.6 * k * (Math.sin(this.t * 3 + p.ph) * 0.5 + 0.5));
       } else if (m.name === 'interior') {

@@ -4,6 +4,7 @@
 // =====================================================
 const UI = {
   stack: [],
+  isOpen(id) { return this.stack.includes(id); },
   init() {
     this.renderHotbar();
     $('btn-coop').onclick = () => UI.openCoopModal();
@@ -339,12 +340,32 @@ const UI = {
     return '<span class="hearts">' + '♥'.repeat(full) + '<span class="emp">' + '♥'.repeat(5 - full) + '</span></span>';
   },
 
-  // ---- 动物与魅力居民商店 / 升级 / 家具布置 / 占星祈愿 / 羁绊特别剧情 ----
+  // ---- 动物与魅力居民商店 / 升级 / 家具布置 / 占星祈愿 / 赠礼系统 / 羁绊特别剧情 ----
+  _npcTabsFor(id) {
+    const tabMap = {
+      bunny: [['🌱 买种子 & 花种', 'buySeeds'], ['💰 出售收成', 'sellBag'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      bear:  [['⚒ 升级装备', 'upgrade'], ['🪨 买材料', 'buyMats'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      fox:   [['🛋 买家具', 'buyFurn'], ['🏠 布置小屋', 'decor'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      shiba: [['🐟 收鱼 & 宝物', 'sellFish'], ['✨ 渔夫奇物', 'buyBait'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      maid:  [['☕ 女仆特调甜品', 'buyMaid'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      witch: [['🔮 魔药与星符', 'buyWitch'], ['✦ 免费恋爱占星', 'witchFortune'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      miko:  [['🌸 樱缘御守', 'buyMiko'], ['🎋 免费摇恋爱签', 'mikoFortune'], ['🎁 送礼物', 'gift'], ['📅 作息表', 'sched']],
+      ghost: [['🎁 送礼物', 'gift'], ['👻 幽夜珍物', 'buyGhost'], ['🌙 幽璃的占卜', 'ghostFortune'], ['📅 现身时间', 'sched']],
+      decor: [['🏠 已拥有的家具', 'decor']],
+    };
+    return tabMap[id] || [];
+  },
+
   openNPC(npcId, tabIdx = 0) {
     const npc = NPCS[npcId];
     if (!npc) return;
     this._npcId = npcId;
-    this._npcTab = tabIdx;
+    if (typeof tabIdx === 'string') {
+      const idx = this._npcTabsFor(npcId).findIndex(t => t[1] === tabIdx);
+      this._npcTab = idx >= 0 ? idx : 0;
+    } else {
+      this._npcTab = tabIdx;
+    }
     const p = $('npc-portrait'), pg = p.getContext('2d');
     p.width = 16; p.height = 22; pg.imageSmoothingEnabled = false;
     pg.clearRect(0, 0, 16, 22);
@@ -400,17 +421,8 @@ const UI = {
   renderNPCTabs() {
     const id = this._npcId;
     $('npc-coins').textContent = `${Save.data.coins} G`;
-    const tabMap = {
-      bunny: [['🌱 买种子 & 花种', 'buySeeds'], ['💰 出售收成', 'sellBag'], ['📅 作息表', 'sched']],
-      bear:  [['⚒ 升级装备', 'upgrade'], ['🪨 买材料', 'buyMats'], ['📅 作息表', 'sched']],
-      fox:   [['🛋 买家具', 'buyFurn'], ['🏠 布置小屋', 'decor'], ['📅 作息表', 'sched']],
-      shiba: [['🐟 高价收鱼', 'sellFish'], ['✨ 渔夫奇物', 'buyBait'], ['📅 作息表', 'sched']],
-      maid:  [['☕ 女仆特调甜品', 'buyMaid'], ['📅 作息表', 'sched']],
-      witch: [['🔮 魔药与星符', 'buyWitch'], ['✦ 免费恋爱占星', 'witchFortune'], ['📅 作息表', 'sched']],
-      miko:  [['🌸 樱缘御守', 'buyMiko'], ['🎋 免费摇恋爱签', 'mikoFortune'], ['📅 作息表', 'sched']],
-      decor: [['🏠 已拥有的家具', 'decor']],
-    };
-    const tabs = tabMap[id] || [];
+    $('npc-hearts').innerHTML = id !== 'decor' ? this.heartsHTML(id) : '';
+    const tabs = this._npcTabsFor(id);
     const bar = $('npc-tabs');
     bar.innerHTML = '';
     tabs.forEach(([label, key], i) => {
@@ -432,8 +444,11 @@ const UI = {
     else if (view === 'buyMaid') this.viewBuyResources(body, ['love_latte', 'berry_parfait']);
     else if (view === 'buyWitch') this.viewBuyResources(body, ['star_elixir', 'sun_charm', 'rain_charm']);
     else if (view === 'buyMiko') this.viewBuyResources(body, ['omikuji_charm', 'fertilizer']);
+    else if (view === 'buyGhost') this.viewBuyResources(body, ['ghost_lantern', 'moonstone', 'star_elixir']);
     else if (view === 'witchFortune') this.viewFortune(body, 'witch');
     else if (view === 'mikoFortune') this.viewFortune(body, 'miko');
+    else if (view === 'ghostFortune') this.viewFortune(body, 'ghost');
+    else if (view === 'gift') this.viewGift(body, id);
     else if (view === 'buyFurn') this.viewBuyFurniture(body);
     else if (view === 'decor') this.viewDecor(body);
     else if (view === 'sched') this.viewSchedule(body, id);
@@ -441,6 +456,7 @@ const UI = {
 
   viewFortune(body, who) {
     const isWitch = who === 'witch';
+    const isGhost = who === 'ghost';
     const card = document.createElement('div');
     card.className = 'shop-row';
     card.style.flexDirection = 'column';
@@ -451,6 +467,11 @@ const UI = {
       '✦ 星盘启示【银河顺风】：今天的幸运地是南边黄金沙滩与东海晨曦，适合去钓鱼吹风 🌊',
       '✦ 星盘启示【星露丰收】：星辉垂青你的农田，今天播下的鲜花种子将格外灿烂 🌸',
       '✦ 星盘启示【月影私语】：此刻远方正有一缕思念穿过云层朝你奔来，快去给 TA 发个贴贴吧 ♥',
+    ] : isGhost ? [
+      '👻 蓝灯轻晃【月下好运】：今晚的水面格外温柔，去星湖或海边垂钓时说不定能拉起发光的钓鱼宝箱呢 🏮',
+      '👻 蓝灯轻晃【幽夜护佑】：虽然我很胆小，但我的冰蓝灯笼会悄悄帮你赶走一切烦恼，今夜一定做好梦 🌙',
+      '👻 蓝灯轻晃【心灯相连】：刚从瞭望塔看见两道思念的微光在云层间相遇了……远方的 TA 一定也在想着你 ♥',
+      '👻 蓝灯轻晃【萤火奇遇】：明天去南边沙滩走走吧，海浪好像正往岸边送来一只发光的漂流瓶哦 ✨',
     ] : [
       '🎋【大吉 · 樱缘永结】：红绳系紧了两颗跨越山海的心，下一次相见比想象中更近 🌸♥',
       '🎋【大吉 · 风调雨顺】：云边神木垂佑，今日种田钓鱼皆逢好运，金币也会滚滚而来 ✨',
@@ -463,18 +484,178 @@ const UI = {
     out.style.background = '#fff9f2';
     out.style.borderRadius = '6px';
     out.style.border = '1px solid #e2cbb8';
-    out.textContent = isWitch ? '芙蕾雅轻轻转起水晶球，星尘在玻璃里旋转……点击下方开启今日占星 ✦' : '绯樱将朱红签筒递到你面前，风铃叮当轻响……点击下方摇一支恋爱祈愿签 🌸';
+    out.textContent = isWitch
+      ? '芙蕾雅轻轻转起水晶球，星尘在玻璃里旋转……点击下方开启今日占星 ✦'
+      : isGhost
+      ? '幽璃害羞地捧起冰蓝小纸灯笼，灯火微微跳动……点击下方听听今晚的月夜微光占卜 👻'
+      : '绯樱将朱红签筒递到你面前，风铃叮当轻响……点击下方摇一支恋爱祈愿签 🌸';
     const btn = document.createElement('button');
     btn.className = 'btn';
-    btn.textContent = isWitch ? '🔮 请芙蕾雅为我占星（免费）' : '🌸 摇一支樱缘御守签（免费）';
+    btn.textContent = isWitch ? '🔮 请芙蕾雅为我占星（免费）' : isGhost ? '🏮 请幽璃摇晃冰蓝幽灯（免费）' : '🌸 摇一支樱缘御守签（免费）';
     btn.onclick = () => {
       SFX.play('chime');
       out.style.color = '#5b3348';
       out.textContent = pool[Math.floor(Math.random() * pool.length)];
-      if (typeof Game !== 'undefined') Game.spawn('heart', Game.player.x, Game.player.y - 20);
+      if (typeof Game !== 'undefined') Game.spawn(isGhost ? 'sparkle' : 'heart', Game.player.x, Game.player.y - 20, isGhost ? { color: '#9eeeff' } : {});
     };
     card.append(out, btn);
     body.appendChild(card);
+  },
+
+  // ---- NPC 喜恶礼物系统视图 & 赠礼演出 ----
+  giftTierOf(npcId, itemId) {
+    const pref = typeof NPC_GIFTS !== 'undefined' && NPC_GIFTS[npcId];
+    if (!pref) return 'neutral';
+    if (pref.love.includes(itemId)) return 'love';
+    if (pref.like.includes(itemId)) return 'like';
+    if (pref.dislike.includes(itemId)) return 'dislike';
+    return 'neutral';
+  },
+
+  viewGift(body, npcId) {
+    const meta = NPCS[npcId];
+    const pref = typeof NPC_GIFTS !== 'undefined' ? NPC_GIFTS[npcId] : null;
+    const giftedToday = Save.data.npcGiftedDay && Save.data.npcGiftedDay[npcId] === Save.data.day;
+    const known = (Save.data.giftLog && Save.data.giftLog[npcId]) || [];
+
+    const head = document.createElement('div');
+    head.className = 'gift-head';
+    const kLove = known.filter(k => this.giftTierOf(npcId, k) === 'love').map(k => ITEMS[k]?.name || k);
+    const kLike = known.filter(k => this.giftTierOf(npcId, k) === 'like').map(k => ITEMS[k]?.name || k);
+    const kDis  = known.filter(k => this.giftTierOf(npcId, k) === 'dislike').map(k => ITEMS[k]?.name || k);
+    head.innerHTML = `
+      <div class="gh-top"><b>🎁 给 ${U.esc(meta.name)} 送一份心意礼物</b><span class="tag ${giftedToday ? '' : 'hi'}">${giftedToday ? '今日已送礼 ✓' : '今日可送 1 次 ♥'}</span></div>
+      <div class="gh-hint">${U.esc(pref ? pref.hint : '送出对方最爱的礼物可大幅提升好感度！')}</div>
+      ${known.length ? `<div class="gh-known">
+        ${kLove.length ? `<span class="tag love">♥ 最爱：${U.esc(kLove.join('、'))}</span>` : ''}
+        ${kLike.length ? `<span class="tag hi">✿ 喜欢：${U.esc(kLike.join('、'))}</span>` : ''}
+        ${kDis.length ? `<span class="tag dislike">💧 讨厌：${U.esc(kDis.join('、'))}</span>` : ''}
+      </div>` : ''}
+    `;
+    body.appendChild(head);
+
+    const bag = Save.data.bag;
+    const ids = Object.keys(bag).filter(k => bag[k] > 0 && ITEMS[k] && !ITEMS[k].isTool && !ITEMS[k].isSeed && !ITEMS[k].keepsake);
+    // 排序：已发现的最爱 > 宝物 > 鲜花/甜品 > 其余
+    ids.sort((a, b) => {
+      const sa = (known.includes(a) && this.giftTierOf(npcId, a) === 'love' ? 4 : 0) + (ITEMS[a].isTreasure ? 3 : ITEMS[a].flower ? 2 : ITEMS[a].usable ? 1 : 0);
+      const sb = (known.includes(b) && this.giftTierOf(npcId, b) === 'love' ? 4 : 0) + (ITEMS[b].isTreasure ? 3 : ITEMS[b].flower ? 2 : ITEMS[b].usable ? 1 : 0);
+      return sb - sa;
+    });
+
+    if (!ids.length) {
+      body.insertAdjacentHTML('beforeend', '<div class="muted center" style="padding:14px">背包里还没有可送出的礼物呢~ 去种花、钓鱼开宝箱或买份甜品吧！</div>');
+      return;
+    }
+
+    for (const k of ids) {
+      const it = ITEMS[k];
+      const cnt = bag[k];
+      const isKnown = known.includes(k);
+      const tier = isKnown ? this.giftTierOf(npcId, k) : null;
+      const badge = tier === 'love' ? '<span class="tag love">♥ 最爱</span>'
+        : tier === 'like' ? '<span class="tag hi">✿ 喜欢</span>'
+        : tier === 'dislike' ? '<span class="tag dislike">💧 讨厌</span>'
+        : (it.isTreasure ? '<span class="tag hi">✨ 宝箱珍宝</span>' : '');
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      if (Art.icons[k]) row.appendChild(this.makeIconEl(Art.icons[k], 32));
+      row.insertAdjacentHTML('beforeend', `<div class="info"><div class="tit">${U.esc(it.name)} ×${cnt} ${badge}</div><div class="sub">${U.esc(it.tip || (it.flower ? '浪漫鲜花' : it.isFish ? '新鲜水产' : '农场收获'))}</div></div>`);
+      const act = document.createElement('div'); act.className = 'acts';
+      const b = document.createElement('button');
+      b.className = 'btn' + (giftedToday ? ' alt' : '');
+      b.textContent = giftedToday ? '明日再送' : '送给 TA 🎁';
+      b.disabled = giftedToday;
+      b.onclick = () => this.giveGift(npcId, k);
+      act.appendChild(b);
+      row.appendChild(act);
+      body.appendChild(row);
+    }
+  },
+
+  async giveGift(npcId, itemId) {
+    const d = Save.data;
+    if ((d.bag[itemId] || 0) <= 0) return;
+    if (d.npcGiftedDay[npcId] === d.day) {
+      UI.toast('今天已经送过礼物啦，明天再来吧~', 1800);
+      return;
+    }
+    const meta = NPCS[npcId];
+    const pref = NPC_GIFTS[npcId];
+    const tier = this.giftTierOf(npcId, itemId);
+    d.bag[itemId]--;
+    d.npcGiftedDay[npcId] = d.day;
+    if (!d.giftLog[npcId]) d.giftLog[npcId] = [];
+    if (!d.giftLog[npcId].includes(itemId)) d.giftLog[npcId].push(itemId);
+    d.stats.gifts = (d.stats.gifts || 0) + 1;
+
+    const delta = tier === 'love' ? 2 : tier === 'dislike' ? -1 : 1;
+    const prev = d.npcHearts[npcId] || 0;
+    const next = U.clamp(prev + delta, 0, 10);
+    d.npcHearts[npcId] = next;
+    Save.write();
+    UI.renderHotbar();
+
+    const pool = (pref && pref.react && pref.react[tier]) || ['谢谢你的礼物！'];
+    const line = pool[Math.floor(Math.random() * pool.length)];
+    const labelMap = {
+      love: '♥♥ 最爱的礼物！好感度大幅提升！',
+      like: '♥ 喜欢的礼物！好感度提升~',
+      neutral: '收到礼物啦（好感度 +半心）',
+      dislike: '💧 不太合胃口…（好感度略微下降）',
+    };
+
+    if (tier === 'love') {
+      SFX.play('birthday');
+      for (let k = 0; k < 14; k++) Game.spawn('heart', Game.player.x + (Math.random() - 0.5) * 44, Game.player.y - 16 - Math.random() * 20);
+    } else if (tier === 'like') {
+      SFX.play('chime');
+      for (let k = 0; k < 8; k++) Game.spawn('sparkle', Game.player.x + (Math.random() - 0.5) * 32, Game.player.y - 16);
+    } else {
+      SFX.play('ui');
+    }
+
+    this.close('npc-modal');
+    UI.toast(`送出【${ITEMS[itemId].name}】→ ${labelMap[tier]}`, 3000, Art.icons[itemId]);
+    await this.dialog(`${meta.name} · 收到【${ITEMS[itemId].name}】`, line, { npcId });
+
+    // 若送礼后刚好满 1 颗心且尚未看过该角色的全景特别剧情，立刻上演 Event CG！
+    if (prev < 2 && next >= 2 && !(d.seenEvents && d.seenEvents[npcId]) && typeof Portraits !== 'undefined') {
+      await Portraits.playSpecialEvent(npcId);
+    }
+    Game.talkingNpc = null;
+  },
+
+  // ---- 钓鱼宝箱精美像素特写弹窗 ----
+  openChestCloseup(loot) {
+    if (!loot) return;
+    const img = $('chest-img');
+    if (img) img.src = 'assets/portraits/chest_closeup.png?v=1';
+    const list = $('chest-loot');
+    if (list) {
+      list.innerHTML = '';
+      // 金币奖励卡
+      const gCard = document.createElement('div');
+      gCard.className = 'chest-item hi';
+      if (Art.icons.coin) gCard.appendChild(this.makeIconEl(Art.icons.coin, 34));
+      gCard.insertAdjacentHTML('beforeend', `<div class="ci-info"><div class="ci-nm">沉船金币 +${loot.gold} G</div><div class="ci-sub">已自动存入钱包 💰</div></div>`);
+      list.appendChild(gCard);
+      for (const entry of loot.items) {
+        const it = ITEMS[entry.id];
+        if (!it) continue;
+        const card = document.createElement('div');
+        card.className = 'chest-item' + (entry.highlight ? ' hi' : '');
+        if (Art.icons[entry.id]) card.appendChild(this.makeIconEl(Art.icons[entry.id], 34));
+        card.insertAdjacentHTML('beforeend', `<div class="ci-info"><div class="ci-nm">${U.esc(it.name)} ×${entry.qty}${entry.highlight ? ' <span class="tag love">✨ 珍宝</span>' : ''}</div><div class="ci-sub">${U.esc(it.tip || '可高价出售或作为心意礼物送给小镇女孩！')}</div></div>`);
+        list.appendChild(card);
+      }
+    }
+    SFX.play('birthday');
+    const tb = $('toasts');
+    if (tb) tb.innerHTML = '';
+    this.open('chest-modal');
+    const ok = $('chest-ok');
+    if (ok) ok.onclick = () => { SFX.play('ui'); this.close('chest-modal'); };
   },
 
   viewSchedule(body, npcId) {
@@ -554,21 +735,21 @@ const UI = {
     if (!it || !it.sellPrice) return 0;
     let p = it.sellPrice;
     if (it.seasons && it.seasons.includes(Game.season().id)) p = Math.round(p * 1.3);
-    if (fishBonus && it.isFish) p = Math.round(p * 1.25);
+    if (fishBonus && (it.isFish || it.isTreasure)) p = Math.round(p * 1.25);
     return p;
   },
 
   viewSell(body, fishOnly) {
     const bag = Save.data.bag;
-    const ids = Object.keys(bag).filter(k => bag[k] > 0 && ITEMS[k]?.sellPrice && (!fishOnly || ITEMS[k].isFish));
+    const ids = Object.keys(bag).filter(k => bag[k] > 0 && ITEMS[k]?.sellPrice && (!fishOnly || ITEMS[k].isFish || ITEMS[k].isTreasure));
     if (!ids.length) {
-      body.innerHTML = `<div class="muted center">${fishOnly ? '背包里还没有鱼哦，去河边、湖畔码头或瀑布秘洞钓几条吧！' : '背包里还没有可出售的作物、鲜花或矿石哦~'}</div>`;
+      body.innerHTML = `<div class="muted center">${fishOnly ? '背包里还没有鱼或钓鱼宝箱珍宝哦，去河边、星海或秘洞甩几杆吧！' : '背包里还没有可出售的作物、鲜花或矿石哦~'}</div>`;
       return;
     }
     const allTotal = ids.reduce((s, k) => s + this.sellPriceOf(k, fishOnly) * bag[k], 0);
     const top = document.createElement('div');
     top.className = 'sell-all';
-    top.innerHTML = `<span>${fishOnly ? '🐶 阿柴给所有鱼获额外 +25% 收购价！' : '🌸 当季作物与鲜花享 +30% 收购加成！'}</span>`;
+    top.innerHTML = `<span>${fishOnly ? '🐶 阿柴给所有鱼获与宝箱珍宝额外 +25% 收购价！' : '🌸 当季作物与鲜花享 +30% 收购加成！'}</span>`;
     const bAll = document.createElement('button');
     bAll.className = 'btn';
     bAll.textContent = `全部出售 (+${allTotal}G)`;
@@ -741,7 +922,7 @@ const UI = {
     const s = Save.data.stats;
     const fGot = (Save.data.fishLog && Save.data.fishLog.length) || 0;
     const fTot = FISH.filter(f => !f.icon).length;
-    $('bag-stats').textContent = `💰 ${Save.data.coins}G · 鱼图鉴 ${fGot}/${fTot} · 收获 ${s.harvest} · 钓鱼 ${s.fish} · 伐木 ${s.chop} · 采矿 ${s.mine}`;
+    $('bag-stats').textContent = `💰 ${Save.data.coins}G · 鱼图鉴 ${fGot}/${fTot} · 宝箱 ${s.chests || 0} · 赠礼 ${s.gifts || 0} · 收获 ${s.harvest} · 钓鱼 ${s.fish}`;
     this.open('bag');
   },
 
@@ -774,6 +955,8 @@ const UI = {
     pin(out.mineX || 944, (out.mineY || 112) + 4, '#e68c55', '矿洞', -6, -8);
     pin(1148, 134, '#70e0ff', '瀑布秘洞?', 15, 8);
     pin(1392, 344, '#9ec4ff', '天文台', -6, -6);
+    pin(1418, 560, '#96e8ff', '月影瞭望塔', -6, -18);
+    pin(618, 732, '#ff8eb0', '绘马风铃', 14, 8);
     pin(986, 758, '#ff8aa0', '湖畔凉亭', -6, -8);
     pin(1216, 956, '#7cf0a0', '星湖观景', -6);
     pin(944, 1212, '#78c4f8', '咖啡馆', -6, 0);
@@ -799,6 +982,10 @@ const UI = {
         pin(mAct.pos.madoka.x + 12, mAct.pos.madoka.y, '#ff74b4', `⏳ ${mAct.code}`, -9, 0);
       }
     }
+    // 夜晚月影瞭望塔：若已偶遇过幽灵娘且正值夜晚，在地图上闪现幽蓝标记！
+    if (out.ghost && out.ghost.state !== 'hidden' && (Save.data.ghostEncounters || 0) >= 1) {
+      pin(out.ghost.x, out.ghost.y, '#8ce8ff', '👻 幽璃', 14, -12);
+    }
     // 伴侣/联机好友位置（粉色爱心光圈标记！）
     if (typeof Coop !== 'undefined') {
       for (const peer of Coop.peers.values()) {
@@ -818,7 +1005,7 @@ const UI = {
       outdoor: '室外 · 云边小镇', interior: '室内 · 云边小屋', cave: '秘密空间 · 水帘星晶洞', mine: '矿洞 · 云边矿洞',
       greenhouse: '室内 · 玻璃浪漫花房', cafe: '室内 · 海风木屋咖啡馆', observatory: '室内 · 樱林天文观星台', clocktower: '室内 · 云边大钟楼',
     }[Game.map.name] || '';
-    $('map-loc').textContent = `当前位置：${loc}（红点是你 · 彩色头像为 7 位小镇居民 · 点击下方卡片可看日程与羁绊剧情）`;
+    $('map-loc').textContent = `当前位置：${loc}（红点是你 · 彩色头像为小镇居民 · 点击下方卡片可看日程、礼物线索与羁绊剧情）`;
     // 居民实时状态与日程卡片（带精美像素半身像缩略图！）
     const box = $('map-npcs');
     const schedBox = $('map-sched');
@@ -826,7 +1013,11 @@ const UI = {
     schedBox.classList.add('hidden');
     if (out.npcs && typeof NPCSched !== 'undefined') {
       let activeId = null;
-      for (const n of out.npcs) {
+      const roster = out.npcs.slice();
+      if ((Save.data.ghostEncounters || 0) >= 1) {
+        roster.push({ id: 'ghost', open: Game.isGhostNight() && (Save.data.ghostEncounters || 0) >= 3 });
+      }
+      for (const n of roster) {
         const meta = NPCS[n.id];
         const card = document.createElement('div');
         card.className = 'npc-card';
@@ -844,7 +1035,11 @@ const UI = {
           pc.ctx.drawImage(Art.npcs[n.id].idle, 0, 0);
           card.appendChild(pc);
         }
-        const st = NPCSched.statusText(n, Save.data.minutes);
+        const st = n.id === 'ghost'
+          ? ((Save.data.ghostEncounters || 0) < 3
+            ? `胆小躲藏中（偶遇 ${Save.data.ghostEncounters}/3）`
+            : (Game.isGhostNight() ? '月影瞭望塔下现身中 👻' : '白天在塔顶打盹（19:30现身）'))
+          : NPCSched.statusText(n, Save.data.minutes);
         card.insertAdjacentHTML('beforeend', `<div class="nc-info"><div class="nc-top"><b>${meta.name}</b>${this.heartsHTML(n.id)}</div><div class="nc-st${n.open ? ' open' : ''}">${U.esc(st)}</div></div>`);
         card.onclick = () => {
           SFX.play('select');
@@ -858,7 +1053,8 @@ const UI = {
           [...box.children].forEach(c => c.classList.remove('on'));
           card.classList.add('on');
           const s = NPCSched.summaryLines(n.id);
-          schedBox.innerHTML = `<div class="ms-tit"><b>📅 ${meta.name}·${meta.title} 每日日程表</b><span class="tag">营业 ${s.hours}</span></div><ul>${s.lines.map(l => `<li>${U.esc(l)}</li>`).join('')}</ul><div style="margin-top:6px;text-align:right"><button class="btn mini-event" id="ms-cg-btn">✨ 观赏 ${meta.name} 的全身全景羁绊剧情</button></div>`;
+          const gHint = (typeof NPC_GIFTS !== 'undefined' && NPC_GIFTS[n.id]) ? NPC_GIFTS[n.id].hint : '';
+          schedBox.innerHTML = `<div class="ms-tit"><b>📅 ${meta.name}·${meta.title} 每日日程表</b><span class="tag">${U.esc(s.hours)}</span></div><ul>${s.lines.map(l => `<li>${U.esc(l)}</li>`).join('')}</ul>${gHint ? `<div class="muted small" style="margin-top:6px">🎁 礼物传闻：${U.esc(gHint)}</div>` : ''}<div style="margin-top:6px;text-align:right"><button class="btn mini-event" id="ms-cg-btn">✨ 观赏 ${meta.name} 的全身全景羁绊剧情</button></div>`;
           const cgBtn = $('ms-cg-btn');
           if (cgBtn && typeof Portraits !== 'undefined') {
             cgBtn.onclick = ev => { ev.stopPropagation(); this.close('map-modal'); Portraits.playSpecialEvent(n.id); };
