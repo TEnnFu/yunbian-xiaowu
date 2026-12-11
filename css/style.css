@@ -2855,3 +2855,327 @@ input:focus {
   cursor: pointer;
   user-select: none;
 }
+
+/* ============ 手机 / 平板触屏适配（双指摇杆 + 智能互动键 + 全屏自适应） ============ */
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#game, #cu-canvas, #touch-ui {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.modal, #bag-grid, #npc-body, #mu-list, #wish-list, .mk-arch-list {
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+#touch-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+#touch-ui > * {
+  pointer-events: auto;
+}
+
+/* 左下角 360° 暖奶油像素虚拟摇杆 */
+#touch-joy {
+  position: fixed;
+  left: max(18px, calc(12px + env(safe-area-inset-left)));
+  bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
+  width: 122px;
+  height: 122px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#joy-ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(255, 248, 236, 0.42);
+  border: 3px solid rgba(74, 52, 66, 0.58);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.38), 0 4px 12px rgba(42, 26, 46, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+#touch-joy.active #joy-ring {
+  background: rgba(255, 248, 236, 0.62);
+  border-color: rgba(74, 52, 66, 0.85);
+}
+#touch-joy.sprint #joy-ring {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px rgba(255, 210, 224, 0.65), 0 0 14px rgba(235, 108, 146, 0.45);
+}
+#joy-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf8, #f2dec0);
+  border: 3px solid var(--line);
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 rgba(59, 42, 58, 0.42);
+  will-change: transform;
+}
+#touch-joy.sprint #joy-knob {
+  background: linear-gradient(180deg, #ffb4ca, #e86b90);
+}
+
+/* 右下角多点触控动作按钮组 */
+#touch-acts {
+  position: fixed;
+  right: max(16px, calc(12px + env(safe-area-inset-right)));
+  bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+#tc-quick {
+  display: flex;
+  gap: 8px;
+}
+.tc-pill {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  background: rgba(255, 249, 240, 0.88);
+  color: var(--ink);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 rgba(59, 42, 58, 0.38);
+  cursor: pointer;
+}
+.tc-pill.pressed {
+  transform: translateY(2px) scale(0.95);
+}
+#tc-main {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.tc-btn {
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  font-family: inherit;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.1;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+.tc-btn.alt {
+  width: 58px;
+  height: 58px;
+  font-size: 14px;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fffdf8, #f2dec0);
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 rgba(59, 42, 58, 0.4);
+}
+.tc-btn.pri {
+  width: 72px;
+  height: 72px;
+  font-size: 16px;
+  color: var(--ink);
+  background: linear-gradient(180deg, #fff8ee, #ebd2b2);
+  box-shadow: inset 0 2px 0 #ffffff, 0 4px 0 rgba(59, 42, 58, 0.42);
+}
+.tc-btn.has-target {
+  color: #ffffff !important;
+  background: linear-gradient(180deg, #ff9ab8, #e2577a) !important;
+  border-color: #6b243c !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #581c32, 0 0 16px rgba(240, 108, 150, 0.55) !important;
+  animation: tcPulse 1.5s ease-in-out infinite;
+}
+.tc-btn.pressed {
+  transform: translateY(3px) scale(0.94);
+  animation: none !important;
+}
+@keyframes tcPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+/* 观景全景模式手机快捷操作按钮（聊天 + 起身） */
+#pano-acts {
+  position: fixed;
+  right: max(16px, calc(12px + env(safe-area-inset-right)));
+  bottom: max(18px, calc(12px + env(safe-area-inset-bottom)));
+  display: none;
+  gap: 8px;
+  pointer-events: auto;
+}
+body.touch-on #pano-acts {
+  display: flex;
+}
+body.touch-on .pano-hint {
+  display: none;
+}
+
+/* 触屏开启时：竖屏把快捷栏优雅上移到摇杆上方，彻底告别遮挡！ */
+body.touch-on #hotbar {
+  bottom: max(154px, calc(148px + env(safe-area-inset-bottom)));
+}
+body.touch-on #hotbar-name {
+  bottom: max(210px, calc(204px + env(safe-area-inset-bottom)));
+}
+body.touch-on #prompt {
+  display: none !important;
+}
+
+/* 竖屏手机与窄屏深度自适应 (<= 780px) */
+@media (max-width: 780px) {
+  #hud-time {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    padding: 5px 10px 5px 7px;
+    gap: 7px;
+  }
+  #hud-dial { width: 28px; height: 28px; border-width: 2px; }
+  #hud-dial i { height: 9px; margin-top: -9px; }
+  #hud-day { font-size: 11px; }
+  #hud-clock { font-size: 13px; }
+  #hud-coins { font-size: 12px; padding: 2px 7px; }
+
+  #hud-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 52vw;
+  }
+  #hud-right .btn.icon {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+    border-width: 2px;
+  }
+  #hud-tv, #hud-music {
+    max-width: 46vw;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  #ht-name, #hm-name { max-width: 76px; font-size: 11px; }
+
+  #hotbar {
+    gap: 3px;
+    padding: 4px 5px;
+    max-width: 96vw;
+  }
+  #hotbar .slot {
+    width: 34px;
+    height: 34px;
+  }
+  #hotbar .slot canvas { width: 24px; height: 24px; }
+  #hotbar .num { display: none; }
+  body.touch-on #hotbar {
+    bottom: max(148px, calc(142px + env(safe-area-inset-bottom)));
+  }
+  body.touch-on #hotbar-name {
+    bottom: max(194px, calc(188px + env(safe-area-inset-bottom)));
+    font-size: 12px;
+  }
+
+  /* 聊天栏与颜文字条手机横滑自适应 */
+  #chat-bar {
+    width: min(96vw, 520px);
+    padding: 8px 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #chat-kaomoji {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .kao-btn { flex-shrink: 0; font-size: 12px; padding: 4px 8px; }
+  .chat-input-row input { font-size: 14px; min-width: 0; }
+
+  /* 观景时刻栏在窄屏上不和右侧聊天/起身按钮重叠 */
+  #pano-times {
+    left: 10px;
+    bottom: max(62px, calc(56px + env(safe-area-inset-bottom)));
+    flex-wrap: wrap;
+    max-width: 94vw;
+  }
+  .pt-btn { padding: 5px 9px; font-size: 12px; }
+
+  /* 弹窗全面适配手机视口高度 */
+  .modal {
+    max-width: 94vw !important;
+    max-height: 86dvh !important;
+    padding: 12px 14px !important;
+  }
+  #toasts {
+    top: 58px;
+    max-width: 92vw;
+  }
+  .toast { font-size: 13px; padding: 6px 10px; }
+
+  /* 标题界面手机自适应 */
+  .title-box { padding: 24px 28px; max-width: 88vw; }
+  #title-name { font-size: 36px; }
+  .title-tip { display: none; }
+
+  /* 四幕小圆 CG 剧场 & 羁绊 CG 手机自适应 */
+  #madoka-cg, #event-cg { padding: 10px 10px max(12px, env(safe-area-inset-bottom)); }
+  #mk-box, #ev-box { min-height: 92px; padding: 10px 14px 22px; }
+  #mk-text, #ev-text { font-size: 13px; line-height: 1.62; }
+}
+
+/* 极窄屏竖屏手机进一步精简顶部避免左右互挤 (<= 430px) */
+@media (max-width: 430px) {
+  #hud-time { padding: 4px 8px 4px 6px; gap: 5px; }
+  #hud-dial { width: 24px; height: 24px; }
+  #hud-day { font-size: 10px; }
+  #hud-clock { font-size: 12px; }
+  #hud-coins { font-size: 11px; padding: 2px 5px; }
+  #hud-right { max-width: 48vw; gap: 4px; }
+  #hud-right .btn.icon { width: 31px; height: 31px; font-size: 14px; }
+  #touch-joy { width: 112px; height: 112px; left: 12px; }
+  #joy-ring { width: 102px; height: 102px; }
+  #joy-knob { width: 44px; height: 44px; }
+  .tc-btn.pri { width: 66px; height: 66px; font-size: 15px; }
+  .tc-btn.alt { width: 52px; height: 52px; font-size: 13px; }
+}
+
+/* 横屏手机布局：摇杆居左、动作键居右、快捷栏优雅居中底部！ (max-height: 500px) */
+@media (max-height: 500px) and (orientation: landscape) {
+  #hud-time { top: 8px; left: max(10px, env(safe-area-inset-left)); padding: 4px 10px 4px 7px; gap: 7px; }
+  #hud-dial { width: 28px; height: 28px; border-width: 2px; }
+  #hud-dial i { height: 9px; margin-top: -9px; }
+  #hud-day { font-size: 11px; }
+  #hud-clock { font-size: 13px; }
+  #hud-coins { font-size: 12px; padding: 2px 7px; }
+  #hud-right { top: 8px; right: max(10px, env(safe-area-inset-right)); gap: 5px; }
+  #hud-right .btn.icon { width: 34px; height: 34px; font-size: 15px; border-width: 2px; }
+  body.touch-on #hotbar {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  body.touch-on #hotbar .slot { width: 34px; height: 34px; }
+  body.touch-on #hotbar .slot canvas { width: 24px; height: 24px; }
+  body.touch-on #hotbar .num { display: none; }
+  body.touch-on #hotbar-name { bottom: 54px; font-size: 12px; }
+  #touch-joy { width: 108px; height: 108px; bottom: 10px; left: max(14px, env(safe-area-inset-left)); }
+  #joy-ring { width: 98px; height: 98px; }
+  #joy-knob { width: 42px; height: 42px; }
+  #touch-acts { bottom: 10px; right: max(14px, env(safe-area-inset-right)); gap: 6px; }
+  .tc-btn.pri { width: 62px; height: 62px; font-size: 14px; }
+  .tc-btn.alt { width: 50px; height: 50px; font-size: 13px; }
+  .tc-pill { width: 36px; height: 36px; font-size: 15px; }
+  #pano-times { bottom: 12px; }
+  #pano-acts { bottom: 12px; }
+}
